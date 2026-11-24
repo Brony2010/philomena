@@ -15,9 +15,6 @@ defmodule PhilomenaMedia.GifPreview do
           target_framerate: target_framerate()
         ]
 
-  @typedoc "One of av1, h264, libvpx, libvpx-vp9"
-  @type decoder :: String.t()
-
   @doc """
   Generate a GIF preview of the given video input with evenly-spaced sample points.
 
@@ -36,8 +33,8 @@ defmodule PhilomenaMedia.GifPreview do
     * 1 or above: 5 images
     * otherwise: 2 images
   """
-  @spec preview(decoder(), Path.t(), Path.t(), duration(), dimensions(), opts()) :: :ok
-  def preview(decoder, video, gif, duration, dimensions, opts \\ []) do
+  @spec preview(Path.t(), Path.t(), duration(), dimensions(), opts()) :: :ok
+  def preview(video, gif, duration, dimensions, opts \\ []) do
     target_framerate = Keyword.get(opts, :target_framerate, 2)
 
     num_images =
@@ -53,14 +50,13 @@ defmodule PhilomenaMedia.GifPreview do
     {_output, 0} =
       Remote.cmd(
         "ffmpeg",
-        commands(decoder, video, gif, clamp(duration), dimensions, num_images, target_framerate)
+        commands(video, gif, clamp(duration), dimensions, num_images, target_framerate)
       )
 
     :ok
   end
 
   @spec commands(
-          decoder(),
           Path.t(),
           Path.t(),
           duration(),
@@ -70,7 +66,6 @@ defmodule PhilomenaMedia.GifPreview do
         ) ::
           [String.t()]
   defp commands(
-         decoder,
          video,
          gif,
          duration,
@@ -82,12 +77,9 @@ defmodule PhilomenaMedia.GifPreview do
     image_range = 0..(num_images - 1)
 
     # Generate input list in the following form:
-    #   -ss 0.0 -c:v libvpx -i input.webm
+    #   -ss 0.0 -i input.video
     input_arguments =
-      Enum.flat_map(
-        image_range,
-        &["-ss", "#{&1 * duration / num_images}", "-c:v", decoder, "-i", video]
-      )
+      Enum.flat_map(image_range, &["-ss", "#{&1 * duration / num_images}", "-i", video])
 
     # Generate graph in the following form:
     #   [0:v] trim=end_frame=1 [t0]; [1:v] trim=end_frame=1 [t1] ...

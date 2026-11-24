@@ -5,7 +5,7 @@ defmodule PhilomenaMedia.Analyzers.Mp4Test do
   alias PhilomenaMedia.Analyzers.Result
   alias PhilomenaMedia.Remote
 
-  test "analyzes MP4 dimensions and duration" do
+  test "analyzes 3GPP-branded MP4 dimensions and duration" do
     image = Briefly.create!(extname: ".png")
     video = Briefly.create!(extname: ".mp4")
 
@@ -28,6 +28,8 @@ defmodule PhilomenaMedia.Analyzers.Mp4Test do
         "libx264",
         "-pix_fmt",
         "yuv420p",
+        "-brand",
+        "3gp5",
         video
       ])
 

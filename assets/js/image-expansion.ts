@@ -111,15 +111,22 @@ export function pickAndResize(elem: ImageTargetElement) {
   let imageFormat = /\.(\w+?)$/.exec(uri)?.[1];
   if (!imageFormat) return;
 
-  if (version === 'full' && imageFormat !== 'gif' && store.get('serve_webm') && Boolean(uris.mp4)) {
+  const usesFullUri = version === 'full' || uri === uris.full;
+
+  if (usesFullUri && imageFormat !== 'gif' && store.get('serve_webm') && uris.mp4) {
+    uri = uris.mp4;
     imageFormat = 'mp4';
   }
 
   // Check if we need to change to avoid flickering
   if (imageFormat === 'mp4' || imageFormat === 'webm') {
-    for (const sourceEl of $$<HTMLSourceElement>('video source', elem)) {
-      if (sourceEl.src.endsWith(uri) || (imageFormat === 'mp4' && uris.mp4 && sourceEl.src.endsWith(uris.mp4))) return;
-    }
+    const webmUri = (usesFullUri && uris.webm) || uri.replace(/(?:webm|mp4)$/, 'webm');
+    const mp4Uri = (usesFullUri && uris.mp4) || uri.replace(/(?:webm|mp4)$/, 'mp4');
+    const sources = $$<HTMLSourceElement>('video source', elem);
+    const hasWebm = sources.some(source => source.type === 'video/webm' && source.src.endsWith(webmUri));
+    const hasMp4 = sources.some(source => source.type === 'video/mp4' && source.src.endsWith(mp4Uri));
+
+    if (hasWebm && hasMp4) return;
 
     // Scrub out the target element.
     clearEl(elem);
@@ -129,13 +136,14 @@ export function pickAndResize(elem: ImageTargetElement) {
   const autoplay = elem.classList.contains('hidden') ? '' : 'autoplay'; // Fix for spoilered image pages
 
   if (imageFormat === 'mp4') {
+    const webmUri = (usesFullUri && uris.webm) || uri.replace(/mp4$/, 'webm');
     elem.classList.add('full-height');
     elem.insertAdjacentHTML(
       'afterbegin',
       `<video controls ${autoplay} loop ${muted} playsinline preload="auto" id="image-display"
            width="${imageWidth}" height="${imageHeight}">
         <source src="${uri}" type="video/mp4">
-        <source src="${uri.replace(/mp4$/, 'webm')}" type="video/webm">
+        <source src="${webmUri}" type="video/webm">
         <p class="block block--fixed block--warning">
           Your browser supports neither MP4/H264 nor
           WebM/VP8! Please update it to the latest version.
@@ -143,11 +151,12 @@ export function pickAndResize(elem: ImageTargetElement) {
        </video>`,
     );
   } else if (imageFormat === 'webm') {
+    const mp4Uri = (usesFullUri && uris.mp4) || uri.replace(/webm$/, 'mp4');
     elem.insertAdjacentHTML(
       'afterbegin',
       `<video controls ${autoplay} loop ${muted} playsinline id="image-display">
         <source src="${uri}" type="video/webm">
-        <source src="${uri.replace(/webm$/, 'mp4')}" type="video/mp4">
+        <source src="${mp4Uri}" type="video/mp4">
         <p class="block block--fixed block--warning">
           Your browser supports neither MP4/H264 nor
           WebM/VP8! Please update it to the latest version.

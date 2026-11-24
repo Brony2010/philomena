@@ -26,9 +26,8 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
            "error",
            "-select_streams",
            "v:0",
-           "-count_frames",
            "-show_entries",
-           "stream=width,height,nb_read_frames:format=duration",
+           "stream=width,height:format=duration",
            "-of",
            "default=noprint_wrappers=1",
            "-i",
@@ -44,13 +43,12 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
             {key, value}
           end)
 
-        frames = String.to_integer(stats["nb_read_frames"])
         width = String.to_integer(stats["width"])
         height = String.to_integer(stats["height"])
         {duration, ""} = Float.parse(stats["duration"])
 
         %{
-          animated?: frames > 1,
+          animated?: true,
           dimensions: {width, height},
           duration: duration
         }

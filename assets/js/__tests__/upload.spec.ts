@@ -182,6 +182,18 @@ describe('Image upload form', () => {
       });
     });
 
+    it('should create a preview element when an MP4 video file is uploaded', () => {
+      const mp4 = new File([new ArrayBuffer(4)], 'upload-test.mp4', {
+        type: 'video/mp4',
+      });
+
+      fireEvent.change(fileField, { target: { files: [mp4] } });
+      return waitFor(() => {
+        assertFetchButtonIsDisabled();
+        expect($$<HTMLVideoElement>('video', imgPreviews)).toHaveLength(1);
+      });
+    });
+
     it('should block navigation away after an image file is attached, but not after form submission', async () => {
       // Set valid tags first
       tagsEl.value = 'safe, two, three';

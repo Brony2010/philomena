@@ -25,7 +25,11 @@ defmodule PhilomenaWeb.ImageView do
 
     hidpi? = conn.cookies["hidpi"] == "true"
     webm? = conn.cookies["webm"] == "true"
-    use_gif? = vid? and not webm? and size in ~W(thumb thumb_small thumb_tiny)a
+
+    use_gif? =
+      vid? and not webm? and size in ~W(thumb thumb_small thumb_tiny)a and
+        Keyword.has_key?(Thumbnailer.generated_sizes(image), size)
+
     filtered? = filter_or_spoiler_hits?(conn, image)
 
     cond do
@@ -38,12 +42,15 @@ defmodule PhilomenaWeb.ImageView do
       hidpi? and not (gif? or vid?) ->
         {:hidpi, uris[size], uris[:medium], alt}
 
-      not vid? or use_gif? ->
-        {:image, String.replace(uris[size], ".webm", ".gif"), alt}
-        {:image, String.replace(uris[size], ".mp4", ".gif"), alt}
+      not vid? ->
+        {:image, uris[size], alt}
+
+      use_gif? ->
+        {:image, media_url(uris[size], "gif"), alt}
 
       true ->
-        {:video, uris[size], String.replace(uris[size], ".webm", ".mp4"), alt}
+        {webm_url, mp4_url} = video_urls(uris, size)
+        {:video, webm_url, mp4_url, alt}
     end
   end
 
@@ -57,8 +64,23 @@ defmodule PhilomenaWeb.ImageView do
       end
     end)
     |> append_full_url(image, show_hidden)
+    |> append_video_urls(image, show_hidden)
     |> append_gif_urls(image, show_hidden)
   end
+
+  defp video_urls(uris, :full), do: {uris[:webm], uris[:mp4]}
+
+  defp video_urls(uris, size) do
+    uri = uris[size]
+
+    if uri && uri == uris[:full] do
+      video_urls(uris, :full)
+    else
+      {media_url(uri, "webm"), media_url(uri, "mp4")}
+    end
+  end
+
+  defp media_url(url, format), do: String.replace(url, ~r/\.(?:webm|mp4)$/, ".#{format}")
 
   def select_version(image, version_name) do
     Thumbnailer.thumbnail_versions()
@@ -80,6 +102,35 @@ defmodule PhilomenaWeb.ImageView do
 
   defp append_full_url(urls, _image, _show_hidden),
     do: urls
+
+  defp append_video_urls(urls, %{image_mime_type: mime} = image, show_hidden)
+       when mime in ["video/webm", "video/mp4"] do
+    if image.hidden_from_users and not show_hidden do
+      urls
+    else
+      original_url = urls[:full]
+
+      derivative_format =
+        if String.downcase(image.image_format) == "mp4", do: "webm", else: "mp4"
+
+      derivative_url = media_url(thumb_url(image, show_hidden, :full), derivative_format)
+
+      {webm_url, mp4_url} =
+        case String.downcase(image.image_format) do
+          "mp4" -> {derivative_url, original_url}
+          _ -> {original_url, derivative_url}
+        end
+
+      urls = Map.merge(urls, %{webm: webm_url, mp4: mp4_url})
+      generated_sizes = image |> Thumbnailer.generated_sizes() |> Enum.map(&elem(&1, 0))
+
+      Enum.reduce(Thumbnailer.thumbnail_versions(), urls, fn {name, _dimensions}, acc ->
+        if name in generated_sizes, do: acc, else: Map.put(acc, name, original_url)
+      end)
+    end
+  end
+
+  defp append_video_urls(urls, _image, _show_hidden), do: urls
 
   defp append_gif_urls(urls, %{image_mime_type: "image/gif"} = image, show_hidden) do
     full_url = thumb_url(image, show_hidden, :full)

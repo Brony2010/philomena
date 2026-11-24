@@ -48,7 +48,8 @@ function elementForEmbeddedImage({ camo_url, type }: ScraperImage): HTMLImageEle
 
   // The upload was fetched from a file input and is an ArrayBuffer
   const objectUrl = URL.createObjectURL(new Blob([camo_url], { type }));
-  const tagName = new DataView(camo_url).getUint32(0) === MATROSKA_MAGIC ? 'video' : 'img';
+  const isVideo = type?.startsWith('video/') || new DataView(camo_url).getUint32(0) === MATROSKA_MAGIC;
+  const tagName = isVideo ? 'video' : 'img';
 
   return makeEl(tagName, { className: 'scraper-preview--image', src: objectUrl });
 }

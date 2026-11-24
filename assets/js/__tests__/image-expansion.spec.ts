@@ -420,7 +420,7 @@ describe('image-expansion', () => {
       expect(elem.innerHTML).toBe('');
     });
 
-    it('should not re-render video when mp4 source already matches via uris.mp4', () => {
+    it('should not re-render video when both selected source URIs already match', () => {
       vi.spyOn(store, 'get').mockImplementation((key: string) => {
         if (key === 'serve_webm') return true;
         return null;
@@ -436,7 +436,7 @@ describe('image-expansion', () => {
       // First render
       pickAndResize(elem);
 
-      // Manually set up the video element with sources that would match the mp4 condition
+      // Manually set up the video element with the selected MP4 and WebM sources
       elem.innerHTML = `
         <video controls autoplay loop muted playsinline preload="auto" id="image-display" width="1920" height="1080">
           <source src="/videos/video.webm" type="video/webm">
@@ -446,14 +446,14 @@ describe('image-expansion', () => {
 
       const firstHTML = elem.innerHTML;
 
-      // Second render should not re-render because source matches uris.mp4
+      // Second render should not re-render because both source URIs match
       pickAndResize(elem);
       const secondHTML = elem.innerHTML;
 
       expect(firstHTML).toBe(secondHTML);
     });
 
-    it('should not re-render when webm source already matches uri under mp4 mode', () => {
+    it('should re-render when only one video source URI matches', () => {
       vi.spyOn(store, 'get').mockImplementation((key: string) => {
         if (key === 'serve_webm') return true;
         return null;
@@ -469,8 +469,7 @@ describe('image-expansion', () => {
       // First render
       pickAndResize(elem);
 
-      // Manually alter video to keep webm src equal to uri (so first disjunct matches),
-      // but change mp4 to a different file so the second disjunct would be false
+      // Keep the WebM source but change the MP4 source.
       elem.innerHTML = `
         <video controls autoplay loop muted playsinline preload="auto" id="image-display" width="1920" height="1080">
           <source src="/videos/video.webm" type="video/webm">
@@ -480,11 +479,12 @@ describe('image-expansion', () => {
 
       const firstHTML = elem.innerHTML;
 
-      // Second render should detect matching webm source (uri) and avoid re-render
+      // Both source URIs must match or the browser may get the wrong source.
       pickAndResize(elem);
       const secondHTML = elem.innerHTML;
 
-      expect(firstHTML).toBe(secondHTML);
+      expect(firstHTML).not.toBe(secondHTML);
+      expect(secondHTML).toContain('/videos/video.mp4');
     });
 
     it('should clear and re-render when switching to mp4 with non-matching existing video sources', () => {

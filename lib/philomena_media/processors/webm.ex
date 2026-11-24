@@ -30,12 +30,11 @@ defmodule PhilomenaMedia.Processors.Webm do
     duration = analysis.duration
     stripped = strip(file)
     {:ok, preview} = preview(duration, stripped)
-    decoder = select_decoder(file)
-    mp4 = scale_mp4_only(decoder, stripped, dimensions, dimensions)
+    mp4 = scale_mp4_only(stripped, dimensions, dimensions)
 
     {:ok, intensities} = Intensities.file(preview)
 
-    scaled = Enum.flat_map(versions, &scale(decoder, stripped, duration, dimensions, &1))
+    scaled = Enum.flat_map(versions, &scale(stripped, duration, dimensions, &1))
     mp4 = [{:copy, mp4, "full.mp4"}]
 
     [
@@ -79,21 +78,25 @@ defmodule PhilomenaMedia.Processors.Webm do
         file,
         "-map_metadata",
         "-1",
+        "-map_chapters",
+        "-1",
         "-c",
         "copy",
         "-map",
-        "0",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
         stripped
       ])
 
     stripped
   end
 
-  defp scale(decoder, file, duration, dimensions, {thumb_name, target_dimensions}) do
-    {webm, mp4} = scale_videos(decoder, file, dimensions, target_dimensions)
+  defp scale(file, duration, dimensions, {thumb_name, target_dimensions}) do
+    {webm, mp4} = scale_videos(file, dimensions, target_dimensions)
 
     if thumb_name in [:thumb, :thumb_small, :thumb_tiny] do
-      gif = scale_gif(decoder, file, duration, dimensions, target_dimensions)
+      gif = scale_gif(file, duration, dimensions, target_dimensions)
 
       [
         {:copy, webm, "#{thumb_name}.webm"},
@@ -108,7 +111,7 @@ defmodule PhilomenaMedia.Processors.Webm do
     end
   end
 
-  defp scale_videos(decoder, file, dimensions, target_dimensions) do
+  defp scale_videos(file, dimensions, target_dimensions) do
     filter = scale_filter(dimensions, target_dimensions)
     webm = Briefly.create!(extname: ".webm")
     mp4 = Briefly.create!(extname: ".mp4")
@@ -118,12 +121,16 @@ defmodule PhilomenaMedia.Processors.Webm do
         "-loglevel",
         "0",
         "-y",
-        "-c:v",
-        decoder,
         "-i",
         file,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
         "-c:v",
         "libvpx",
+        "-c:a",
+        "libopus",
         "-deadline",
         "good",
         "-cpu-used",
@@ -145,8 +152,14 @@ defmodule PhilomenaMedia.Processors.Webm do
         "-slices",
         "8",
         webm,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
         "-c:v",
         "libx264",
+        "-c:a",
+        "aac",
         "-pix_fmt",
         "yuv420p",
         "-profile:v",
@@ -155,21 +168,21 @@ defmodule PhilomenaMedia.Processors.Webm do
         "medium",
         "-crf",
         "18",
-        "-b:v",
-        "5M",
         "-vf",
         filter,
         "-threads",
         "4",
         "-max_muxing_queue_size",
         "4096",
+        "-movflags",
+        "+faststart",
         mp4
       ])
 
     {webm, mp4}
   end
 
-  defp scale_mp4_only(decoder, file, dimensions, target_dimensions) do
+  defp scale_mp4_only(file, dimensions, target_dimensions) do
     filter = scale_filter(dimensions, target_dimensions)
     mp4 = Briefly.create!(extname: ".mp4")
 
@@ -178,12 +191,16 @@ defmodule PhilomenaMedia.Processors.Webm do
         "-loglevel",
         "0",
         "-y",
-        "-c:v",
-        decoder,
         "-i",
         file,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
         "-c:v",
         "libx264",
+        "-c:a",
+        "aac",
         "-pix_fmt",
         "yuv420p",
         "-profile:v",
@@ -192,51 +209,27 @@ defmodule PhilomenaMedia.Processors.Webm do
         "medium",
         "-crf",
         "18",
-        "-b:v",
-        "5M",
         "-vf",
         filter,
         "-threads",
         "4",
         "-max_muxing_queue_size",
         "4096",
+        "-movflags",
+        "+faststart",
         mp4
       ])
 
     mp4
   end
 
-  defp scale_gif(decoder, file, duration, dimensions, target_dimensions) do
+  defp scale_gif(file, duration, dimensions, target_dimensions) do
     {width, height} = box_dimensions(dimensions, target_dimensions)
     gif = Briefly.create!(extname: ".gif")
 
-    GifPreview.preview(decoder, file, gif, duration, {width, height})
+    GifPreview.preview(file, gif, duration, {width, height})
 
     gif
-  end
-
-  defp select_decoder(file) do
-    {output, 0} =
-      Remote.cmd("ffprobe", [
-        "-loglevel",
-        "0",
-        "-select_streams",
-        "v:0",
-        "-show_entries",
-        "stream=codec_name",
-        "-of",
-        "default=noprint_wrappers=1:nokey=1",
-        "-i",
-        file
-      ])
-
-    # Mediatools verifies that we only have one video stream and that it is
-    # one of the supported formats, so the following is safe to do:
-    case output do
-      "vp8\n" -> "libvpx"
-      "vp9\n" -> "libvpx-vp9"
-      "av1\n" -> "av1"
-    end
   end
 
   defp scale_filter(dimensions, target_dimensions) do

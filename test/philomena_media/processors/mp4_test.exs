@@ -2,19 +2,23 @@ defmodule PhilomenaMedia.Processors.Mp4Test do
   use ExUnit.Case, async: true
 
   alias PhilomenaMedia.Analyzers
+  alias PhilomenaMedia.Analyzers.Result
+  alias PhilomenaMedia.Intensities
   alias PhilomenaMedia.Processors.Mp4
   alias PhilomenaMedia.Remote
 
-  test "generates a preview for an MP4 upload" do
+  test "processes the primary streams of a multi-stream MP4 upload" do
     image = Briefly.create!(extname: ".png")
+    secondary_image = Briefly.create!(extname: ".png")
     video = Briefly.create!(extname: ".mp4")
 
     {_output, 0} = Remote.cmd("magick", ["-size", "320x240", "xc:red", image])
+    {_output, 0} = Remote.cmd("magick", ["-size", "64x64", "xc:blue", secondary_image])
 
     {_output, 0} =
       Remote.cmd("ffmpeg", [
         "-loglevel",
-        "0",
+        "error",
         "-y",
         "-loop",
         "1",
@@ -22,8 +26,18 @@ defmodule PhilomenaMedia.Processors.Mp4Test do
         "10",
         "-i",
         image,
+        "-loop",
+        "1",
+        "-framerate",
+        "10",
+        "-i",
+        secondary_image,
         "-t",
         "2",
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:v:0",
         "-c:v",
         "libx264",
         "-pix_fmt",
@@ -32,11 +46,55 @@ defmodule PhilomenaMedia.Processors.Mp4Test do
       ])
 
     {:ok, analysis} = Analyzers.analyze_path(video)
-    edit_script = Mp4.process(analysis, video, [])
+    assert analysis.dimensions == {320, 240}
+    assert {:ok, %Intensities{}} = Mp4.intensities(analysis, video)
+    edit_script = Mp4.process(analysis, video, thumb: {320, 240})
 
-    assert [{:copy, _webm, "full.webm"}, {:copy, preview, "rendered.png"}] =
-             edit_script[:thumbnails]
+    thumbnails = edit_script[:thumbnails]
+
+    assert {:copy, full_webm, "full.webm"} =
+             Enum.find(thumbnails, &match?({:copy, _, "full.webm"}, &1))
+
+    assert {:copy, thumb_mp4, "thumb.mp4"} =
+             Enum.find(thumbnails, &match?({:copy, _, "thumb.mp4"}, &1))
+
+    assert {:copy, preview, "rendered.png"} =
+             Enum.find(thumbnails, &match?({:copy, _, "rendered.png"}, &1))
 
     assert {"PNG", 0} = Remote.cmd("magick", ["identify", "-format", "%m", preview])
+
+    assert {"h264,yuv420p\n", 0} =
+             Remote.cmd("ffprobe", [
+               "-v",
+               "error",
+               "-select_streams",
+               "v:0",
+               "-show_entries",
+               "stream=codec_name,pix_fmt",
+               "-of",
+               "csv=p=0",
+               thumb_mp4
+             ])
+
+    for output <- [full_webm, thumb_mp4] do
+      {stream_types, 0} =
+        Remote.cmd("ffprobe", [
+          "-v",
+          "error",
+          "-show_entries",
+          "stream=codec_type",
+          "-of",
+          "default=noprint_wrappers=1:nokey=1",
+          output
+        ])
+
+      assert stream_types |> String.trim() |> String.split("\n") == ["video"]
+    end
+  end
+
+  test "returns an error when the preview cannot be generated" do
+    invalid_video = Briefly.create!(extname: ".mp4")
+
+    assert :error = Mp4.intensities(%Result{duration: 1.0}, invalid_video)
   end
 end

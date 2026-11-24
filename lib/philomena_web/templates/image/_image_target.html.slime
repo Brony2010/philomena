@@ -24,9 +24,11 @@
           - thumb_url = thumb_url(@image, can?(@conn, :show, @image), size)
 
           = if @image.image_mime_type == "video/webm" || @image.image_mime_type == "video/mp4" do
+            - webm_url = String.replace(thumb_url, ~r/\.(?:webm|mp4)$/, ".webm")
+            - mp4_url = String.replace(thumb_url, ~r/\.(?:webm|mp4)$/, ".mp4")
             video data-image-id=@image.id autoplay="autoplay" loop="loop" muted="muted" playsinline="playsinline"
-              source src=thumb_url type="video/webm"
-              source src=String.replace(thumb_url, ".webm", ".mp4") type="video/mp4"
+              source src=webm_url type="video/webm"
+              source src=mp4_url type="video/mp4"
           - else
             picture data-image-id=@image.id
               img src=thumb_url

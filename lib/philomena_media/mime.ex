@@ -44,6 +44,7 @@ defmodule PhilomenaMedia.Mime do
 
   - `image/svg` -> `image/svg+xml`
   - `audio/webm` -> `video/webm`
+  - `video/3gpp` -> `video/mp4`
 
   ## Examples
 
@@ -57,6 +58,7 @@ defmodule PhilomenaMedia.Mime do
   @spec true_mime(String.t()) :: {:ok, t()} | {:unsupported_mime, t()}
   def true_mime("image/svg"), do: {:ok, "image/svg+xml"}
   def true_mime("audio/webm"), do: {:ok, "video/webm"}
+  def true_mime("video/3gpp"), do: {:ok, "video/mp4"}
 
   def true_mime(mime)
       when mime in ~W(image/gif image/jpeg image/png image/svg+xml video/webm video/mp4),

@@ -60,6 +60,56 @@ defmodule PhilomenaWeb.ImageViewTest do
     end
   end
 
+  describe "video URLs" do
+    test "exposes the actual MP4 and WebM full-size sources" do
+      mp4 =
+        image_fixture(
+          image_format: "mp4",
+          image_mime_type: "video/mp4",
+          image_width: 1000,
+          image_height: 1000
+        )
+
+      mp4_urls = ImageView.thumb_urls(mp4, false)
+      assert mp4_urls[:mp4] == mp4_urls[:full]
+      assert mp4_urls[:webm] =~ "/full.webm"
+
+      webm =
+        image_fixture(
+          image_format: "webm",
+          image_mime_type: "video/webm",
+          image_width: 1000,
+          image_height: 1000
+        )
+
+      webm_urls = ImageView.thumb_urls(webm, false)
+      assert webm_urls[:webm] == webm_urls[:full]
+      assert webm_urls[:mp4] =~ "/full.mp4"
+    end
+
+    test "does not select a GIF preview when no GIF thumbnail was generated", %{
+      conn: conn
+    } do
+      image =
+        image_fixture(
+          image_format: "mp4",
+          image_mime_type: "video/mp4",
+          image_width: 100,
+          image_height: 100
+        )
+
+      {:video, webm_url, mp4_url, _alt} =
+        ImageView.render_intent(
+          viewer_conn(conn, nil),
+          Repo.preload(image, tags: :aliases),
+          :thumb
+        )
+
+      assert webm_url =~ "/full.webm"
+      assert mp4_url =~ ".mp4"
+    end
+  end
+
   describe "hides_images?/1" do
     test "is false for anonymous and regular viewers", %{conn: conn} do
       assert ImageView.hides_images?(viewer_conn(conn, nil)) == false
