@@ -19,7 +19,7 @@ defmodule PhilomenaWeb.ImageView do
 
   def render_intent(conn, image, size) do
     uris = thumb_urls(image, can?(conn, :show, image))
-    vid? = image.image_mime_type == "video/webm"
+    vid? = image.image_mime_type == "video/webm" || image.image_mime_type == "video/mp4"
     gif? = image.image_mime_type == "image/gif"
     alt = title_text(image)
 
@@ -40,6 +40,7 @@ defmodule PhilomenaWeb.ImageView do
 
       not vid? or use_gif? ->
         {:image, String.replace(uris[size], ".webm", ".gif"), alt}
+        {:image, String.replace(uris[size], ".mp4", ".gif"), alt}
 
       true ->
         {:video, uris[size], String.replace(uris[size], ".webm", ".mp4"), alt}

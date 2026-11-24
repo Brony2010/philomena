@@ -41,7 +41,7 @@ export function showThumb(img: HTMLDivElement) {
   if (!size || !urisString) return false;
 
   const uris: Record<string, string> = JSON.parse(urisString);
-  const thumbUri = uris[size].replace(/webm$/, 'gif');
+  const thumbUri = uris[size].replace(/(webm|mp4)$/, 'gif');
 
   const picEl = $<HTMLPictureElement>('picture', img);
   if (!picEl) return showVideoThumb(img, size, uris);

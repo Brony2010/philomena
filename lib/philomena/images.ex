@@ -548,6 +548,7 @@ defmodule Philomena.Images do
   end
 
   defp queue("video/webm"), do: "videos"
+  defp queue("video/mp4"), do: "videos"
   defp queue(_mime_type), do: "images"
 
   defp purge_files(image, hidden_key) do

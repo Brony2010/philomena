@@ -1,0 +1,45 @@
+defmodule PhilomenaMedia.Analyzers.Mp4Test do
+  use ExUnit.Case, async: true
+
+  alias PhilomenaMedia.Analyzers
+  alias PhilomenaMedia.Analyzers.Result
+  alias PhilomenaMedia.Remote
+
+  test "analyzes MP4 dimensions and duration" do
+    image = Briefly.create!(extname: ".png")
+    video = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} = Remote.cmd("magick", ["-size", "320x240", "xc:red", image])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-loop",
+        "1",
+        "-framerate",
+        "10",
+        "-i",
+        image,
+        "-t",
+        "2",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        video
+      ])
+
+    assert {:ok,
+            %Result{
+              animated?: true,
+              dimensions: {320, 240},
+              duration: duration,
+              extension: "mp4",
+              mime_type: "video/mp4"
+            }} = Analyzers.analyze_path(video)
+
+    assert_in_delta duration, 2.0, 0.1
+  end
+end
