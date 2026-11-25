@@ -24,6 +24,9 @@ defmodule Philomena.Images.Image do
   alias Philomena.Images.TagValidator
   alias Philomena.Images.DnpValidator
 
+  @max_upload_size_bytes 524_288_000
+  @bytes_per_mib 1_048_576
+
   @type t :: %__MODULE__{}
 
   schema "images" do
@@ -168,7 +171,8 @@ defmodule Philomena.Images.Image do
       :uploaded_image,
       :image_is_animated
     ])
-    |> validate_number(:image_size, greater_than: 0, less_than_or_equal_to: 131_072_000)
+    |> validate_number(:image_size, greater_than: 0)
+    |> validate_image_size()
     |> validate_length(:image_name, max: 255, count: :bytes)
     |> validate_inclusion(
       :image_mime_type,
@@ -186,6 +190,15 @@ defmodule Philomena.Images.Image do
     else
       changeset
     end
+  end
+
+  defp validate_image_size(changeset) do
+    validate_number(
+      changeset,
+      :image_size,
+      less_than_or_equal_to: @max_upload_size_bytes,
+      message: "must be no larger than #{div(@max_upload_size_bytes, @bytes_per_mib)} MiB"
+    )
   end
 
   defp check_dimensions(changeset) do

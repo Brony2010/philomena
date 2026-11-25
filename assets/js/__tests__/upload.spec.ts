@@ -28,6 +28,13 @@ const errorResponse = {
 
 const tagSets = ['', 'a tag', 'safe', 'one, two, three', 'safe, explicit', 'safe, explicit, three', 'safe, two, three'];
 const tagErrorCounts = [2, 2, 1, 1, 2, 1, 0];
+const maxUploadSizeBytes = 500 * 1024 * 1024;
+
+function fileWithSize(name: string, type: string, size: number): File {
+  const file = new File([new ArrayBuffer(1)], name, { type });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
 
 describe('Image upload form', () => {
   let mockPng: File;
@@ -192,6 +199,34 @@ describe('Image upload form', () => {
         assertFetchButtonIsDisabled();
         expect($$<HTMLVideoElement>('video', imgPreviews)).toHaveLength(1);
       });
+    });
+
+    it.each([
+      { name: 'large.mp4', type: 'video/mp4' },
+      { name: 'large.png', type: 'image/png' },
+      { name: 'large.webm', type: 'video/webm' },
+    ])('should warn and skip previews for oversized $name', ({ name, type }) => {
+      const readAsArrayBuffer = vi.spyOn(FileReader.prototype, 'readAsArrayBuffer');
+      const file = fileWithSize(name, type, maxUploadSizeBytes + 1);
+
+      fireEvent.change(fileField, { target: { files: [file] } });
+
+      const warning = assertNotNull($<HTMLSpanElement>('.upload-size-error'));
+      expect(warning.textContent).toBe('This file exceeds the 500 MiB upload limit.');
+      expect(readAsArrayBuffer).not.toHaveBeenCalled();
+      expect($$<HTMLElement>('img,video', imgPreviews)).toHaveLength(0);
+      readAsArrayBuffer.mockRestore();
+    });
+
+    it('should prevent submitting an oversized selected file', () => {
+      const mp4 = fileWithSize('large.mp4', 'video/mp4', maxUploadSizeBytes + 1);
+      tagsEl.value = 'safe, two, three';
+      fireEvent.change(fileField, { target: { files: [mp4] } });
+
+      const event = new Event('submit', { bubbles: true, cancelable: true });
+      form.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
     });
 
     it('should block navigation away after an image file is attached, but not after form submission', async () => {
@@ -734,6 +769,7 @@ describe('Image upload form - synthetic FileReader', () => {
         const fakeEvent = { target: { result: undefined } } as unknown as Event;
         this.handler?.(fakeEvent);
       }
+      abort() {}
     } as unknown as typeof FileReader;
 
     document.documentElement.insertAdjacentHTML(

@@ -11,6 +11,7 @@ import { addTag } from './tagsinput';
 import { oncePersistedPageShown } from './utils/events';
 
 const MATROSKA_MAGIC = 0x1a45dfa3;
+const MAX_UPLOAD_SIZE_BYTES = 500 * 1024 * 1024;
 
 interface ScraperImage {
   camo_url: string | ArrayBuffer;
@@ -74,6 +75,8 @@ export function setupImageUpload() {
 
   if (!fileField || !remoteUrl || !scraperError) return;
 
+  let fileSizeError: HTMLSpanElement | null = null;
+
   const descrEl = $<HTMLTextAreaElement>('.js-image-descr-input', form);
   const tagsEl = $<HTMLTextAreaElement>('.js-image-tags-input', form);
   const sourceEl = $$<HTMLInputElement>('.js-source-url', form).find(input => input.value === '');
@@ -130,6 +133,32 @@ export function setupImageUpload() {
 
   const reader = new FileReader();
 
+  const clearFileSizeError = () => {
+    fileSizeError?.remove();
+    fileSizeError = null;
+  };
+
+  const fileWithinUploadLimit = (file?: File): boolean => {
+    if (!file) {
+      clearFileSizeError();
+      return true;
+    }
+
+    if (file.size <= MAX_UPLOAD_SIZE_BYTES) {
+      clearFileSizeError();
+      return true;
+    }
+
+    if (!fileSizeError) {
+      fileSizeError = makeEl('span', { className: 'help-block upload-size-error', role: 'alert' });
+      fileField.insertAdjacentElement('afterend', fileSizeError);
+    }
+
+    const maxSizeMiB = MAX_UPLOAD_SIZE_BYTES / (1024 * 1024);
+    fileSizeError.textContent = `This file exceeds the ${maxSizeMiB} MiB upload limit.`;
+    return false;
+  };
+
   reader.addEventListener('load', event => {
     const result = event.target?.result;
 
@@ -151,9 +180,23 @@ export function setupImageUpload() {
 
   // Watch for files added to the form
   fileField.addEventListener('change', () => {
-    if (fileField.files && fileField.files.length) {
-      reader.readAsArrayBuffer(fileField.files[0]);
+    const file = fileField.files?.[0];
+
+    if (!file) {
+      fileWithinUploadLimit();
+      return;
     }
+
+    reader.abort();
+    remoteUrl.value = '';
+    disableFetch();
+
+    if (!fileWithinUploadLimit(file)) {
+      clearEl(imgPreviews);
+      return;
+    }
+
+    reader.readAsArrayBuffer(file);
   });
 
   // Watch for [Fetch] clicks
@@ -182,6 +225,7 @@ export function setupImageUpload() {
         }
         // Clear selected file, if any
         fileField.value = '';
+        fileWithinUploadLimit();
         showImages(data.images);
 
         enableFetch();
@@ -313,6 +357,12 @@ export function setupImageUpload() {
   };
 
   const submitHandler = (event: Event) => {
+    if (!fileWithinUploadLimit(fileField.files?.[0])) {
+      event.preventDefault();
+      fileSizeError?.scrollIntoView();
+      return;
+    }
+
     // Remove any existing tag error elements
     clearTagErrors();
 
