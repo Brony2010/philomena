@@ -16,7 +16,7 @@ html lang="en"
     = if is_nil(@current_user) do
       link#js-theme-stylesheet rel="stylesheet" href=light_stylesheet_path(@conn) media="(prefers-color-scheme: light)"
     = render PhilomenaWeb.LayoutView, "_options.html", assigns
-    link rel="icon" href=Philomena.Config.site_favicon_url() type="image/svg+xml"
+    link rel="icon" href=Philomena.Config.site_favicon_url() type=Philomena.Config.site_favicon_mime_type()
     link rel="search" type="application/opensearchdescription+xml" title=Philomena.Config.site_name() href="/opensearch.xml"
     = csrf_meta_tag()
 

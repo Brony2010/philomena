@@ -5,6 +5,7 @@ defmodule PhilomenaWeb.OpenSearchController do
     site_name = Philomena.Config.site_name()
     base_url = PhilomenaWeb.Endpoint.url() <> "/"
     favicon_url = URI.merge(base_url, Philomena.Config.site_favicon_url()) |> URI.to_string()
+    favicon_mime_type = Philomena.Config.site_favicon_mime_type()
     search_url = URI.merge(base_url, "/search") |> URI.to_string()
 
     body = """
@@ -12,7 +13,7 @@ defmodule PhilomenaWeb.OpenSearchController do
       <ShortName>#{site_name |> String.slice(0, 16) |> xml_escape()}</ShortName>
       <Description>#{site_name |> xml_escape()} image search</Description>
       <InputEncoding>UTF-8</InputEncoding>
-      <Image width="64" height="64" type="image/svg+xml">#{xml_escape(favicon_url)}</Image>
+      <Image width="64" height="64" type="#{xml_escape(favicon_mime_type)}">#{xml_escape(favicon_url)}</Image>
       <Url type="text/html" method="get" template="#{xml_escape(search_url)}">
         <Param name="q" value="{searchTerms}"/>
       </Url>

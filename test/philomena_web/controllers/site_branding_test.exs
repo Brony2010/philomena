@@ -52,6 +52,28 @@ defmodule PhilomenaWeb.SiteBrandingTest do
       assert body =~ "<ShortName>Test &amp; &lt;Booru&gt;</ShortName>"
       assert body =~ "http://localhost:4002/search"
       assert body =~ "http://localhost:4002/images/phoenix.svg"
+      assert body =~ ~s(type="image/svg+xml")
+    end
+
+    test "uses the configured ICO favicon type in HTML and OpenSearch", %{conn: conn} do
+      original_url = Application.fetch_env!(:philomena, :site_favicon_url)
+      Application.put_env(:philomena, :site_favicon_url, "/favicon.ico")
+
+      on_exit(fn ->
+        Application.put_env(:philomena, :site_favicon_url, original_url)
+      end)
+
+      conn = get(conn, ~p"/sessions/new")
+      html = html_response(conn, 200)
+
+      assert html =~ ~s(href="/favicon.ico")
+      assert html =~ ~s(type="image/x-icon")
+
+      conn = get(build_conn(), "/opensearch.xml")
+      body = response(conn, 200)
+
+      assert body =~ ~s(<Image width="64" height="64" type="image/x-icon">)
+      assert body =~ "http://localhost:4002/favicon.ico"
     end
 
     test "uses the configured name in oEmbed while preserving legacy fields", %{conn: conn} do

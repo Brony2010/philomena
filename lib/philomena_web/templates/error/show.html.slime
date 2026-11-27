@@ -11,7 +11,7 @@ html lang="en"
     link rel="stylesheet" href=~p"/css/application.css"
     link rel="stylesheet" href=stylesheet_path(@conn, nil)
     link rel="stylesheet" href=light_stylesheet_path(@conn) media="(prefers-color-scheme: light)"
-    link rel="icon" href=Philomena.Config.site_favicon_url() type="image/svg+xml"
+    link rel="icon" href=Philomena.Config.site_favicon_url() type=Philomena.Config.site_favicon_mime_type()
 
   body.minimal
     .minimal__message
