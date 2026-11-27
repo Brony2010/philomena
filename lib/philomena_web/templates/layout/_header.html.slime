@@ -5,9 +5,9 @@ header.header
         a.header__link href="#"
           i.fa.fa-bars
       a.header__link href="/"
-        i.fa.fw.favicon-home
+        i.fa.fa-home
         span.fa__text.hide-limited-desktop.hide-mobile
-          ' Derpibooru
+          = Philomena.Config.site_name()
       a.header__link.hide-mobile href="/images/new" title="Upload"
         i.fa.fa-upload
 

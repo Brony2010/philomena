@@ -59,6 +59,9 @@
 	}
 
 	route {
+		@opensearch path /opensearch.xml
+		reverse_proxy @opensearch http://app:4000
+
 		# Try to serve static files first...
 		file_server {
 			# Root must be set here, as setting it globally breaks other filesystems.

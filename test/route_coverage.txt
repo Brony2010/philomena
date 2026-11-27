@@ -9,6 +9,7 @@
 #   docker compose exec -T -e MIX_ENV=test app \
 #     mix run --no-start -e 'PhilomenaWeb.RouteCoverage.regenerate()'
 #
+[x] GET    /opensearch.xml                                                  OpenSearchController :index
 [x] GET    /sessions/new                                                    SessionController :new
 [x] POST   /sessions                                                        SessionController :create
 [x] GET    /sessions/totp/new                                               Session.TotpController :new

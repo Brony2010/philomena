@@ -16,6 +16,19 @@ config :bcrypt_elixir,
 
 config :philomena,
   anonymous_name_salt: System.fetch_env!("ANONYMOUS_NAME_SALT"),
+  site_name:
+    if(config_env() == :test,
+      do: "Derpibooru",
+      else: System.get_env("SITE_NAME", "Philomena")
+    ),
+  site_description:
+    System.get_env(
+      "SITE_DESCRIPTION",
+      "A community imageboard for sharing and discovering art and media."
+    ),
+  site_contact_email: System.get_env("SITE_CONTACT_EMAIL"),
+  site_favicon_url: System.get_env("SITE_FAVICON_URL", "/images/phoenix.svg"),
+  site_theme_color: System.get_env("SITE_THEME_COLOR", "#618fc3"),
   hcaptcha_secret_key: System.fetch_env!("HCAPTCHA_SECRET_KEY"),
   hcaptcha_site_key: System.fetch_env!("HCAPTCHA_SITE_KEY"),
   opensearch_url: System.get_env("OPENSEARCH_URL", "https://admin:admin@localhost:9200"),

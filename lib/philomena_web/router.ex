@@ -54,6 +54,10 @@ defmodule PhilomenaWeb.Router do
   end
 
   scope "/", PhilomenaWeb do
+    get "/opensearch.xml", OpenSearchController, :index
+  end
+
+  scope "/", PhilomenaWeb do
     pipe_through [:browser, :redirect_if_user_is_authenticated]
 
     resources "/sessions", SessionController, only: [:new, :create], singleton: true

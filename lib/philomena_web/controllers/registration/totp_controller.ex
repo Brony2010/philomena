@@ -59,7 +59,7 @@ defmodule PhilomenaWeb.Registration.TotpController do
   end
 
   defp totp_qrcode(user) do
-    issuer = "Derpibooru"
+    issuer = Philomena.Config.site_name()
     secret = User.binary_totp_secret(user)
 
     NimbleTOTP.otpauth_uri("#{issuer}:#{user.email}", secret, issuer: issuer)

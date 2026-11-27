@@ -430,16 +430,6 @@ a.label {
   padding: 0 var(--header-spacing);
 }
 
-i.favicon-home {
-  background-image: url("/favicon.svg");
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  min-width: 1em;
-  height: 1em;
-  display: inline-block;
-}
-
 /* changelog */
 .commit-sha {
   background: var(--assistant-color);
