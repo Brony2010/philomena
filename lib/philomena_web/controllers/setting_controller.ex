@@ -1,6 +1,7 @@
 defmodule PhilomenaWeb.SettingController do
   use PhilomenaWeb, :controller
 
+  alias Philomena.Config
   alias Philomena.Users
   alias Philomena.Users.User
   alias Philomena.Users.Settings
@@ -88,7 +89,7 @@ defmodule PhilomenaWeb.SettingController do
     |> Map.put(:theme_color, theme_color)
   end
 
-  defp assign_theme(_), do: assign_theme(%Settings{theme: "dark-blue"})
+  defp assign_theme(_), do: assign_theme(%Settings{theme: Config.site_default_theme()})
 
   defp determine_theme(%{"settings" => settings} = user_params),
     do: %{user_params | "settings" => put_theme(settings)}
@@ -99,7 +100,7 @@ defmodule PhilomenaWeb.SettingController do
        when name != nil and color != nil,
        do: Map.put(settings, "theme", "#{name}-#{color}")
 
-  defp put_theme(settings), do: Map.put(settings, "theme", "dark-blue")
+  defp put_theme(settings), do: Map.put(settings, "theme", Config.site_default_theme())
 
   defp maybe_update_user(conn, nil, _user_params), do: {:ok, conn}
 

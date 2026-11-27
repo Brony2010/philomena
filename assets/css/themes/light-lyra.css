@@ -1,0 +1,73 @@
+/* As originally seen on Manebooru */
+@import "themes/base/light";
+
+$background-color: #ffffff;
+$page-background-color: #ebfff9;
+$foreground-color: #333333;
+
+$base-color: #2fb17b;
+
+$primary-color: #8cffdb;
+$success-color: #62dfb2;
+$danger-color: #ebc0bb;
+$warning-color: #fad542;
+
+$link-color: #a74700;
+$link-hover-color: #913700;
+
+$fave-color: #876100;
+$vote-up-color: #1b704f;
+$vote-down-color: #cf0001;
+$hide-color: #cf0001;
+
+$destroyed-content-color: #ffdcdc;
+
+$assistant-color: #eeceed;
+$unread-message-color: #a74700;
+
+$tag-normal-color: #2fb17b;
+$tag-category-rating-color: #267ead;
+$tag-category-spoiler-color: #c24523;
+$tag-category-origin-color: #393f85;
+$tag-category-oc-color: #9852a3;
+$tag-category-error-color: #ad263f;
+$tag-category-character-color: #2d8677;
+$tag-category-content-official-color: #998e1a;
+$tag-category-content-fanmade-color: #bb5496;
+$tag-category-species-color: #8b552f;
+$tag-category-body-type-color: #4e4e4e;
+
+$commission-category-color: #876100;
+
+$image-overlay-color: #ffffff;
+$image-overlay-background-color: #000000;
+
+$autocomplete-history-color: #a74700;
+
+@mixin light-theme-mutations;
+
+/* Put any color variable overrides here.
+ *
+ * Note: due to (intentional and bad) behavior of Vite,
+ * this needs to contain something unique that the other
+ * themes do not have, as Vite does not compile what it considers
+ * "inputs with identical contents", and it does not seem to care
+ * about differences in $variables. So please change something about
+ * the value below, or make up a random variable if you're not changing
+ * any color variables here.
+ */
+
+:root {
+  --header-color: #176b4a;
+  --header-hover-color: #12583e;
+  --header-field-color: #155e45;
+  --header-field-hover-color: #104c38;
+  --block-header-link-text-color: #913700;
+  --block-header-link-text-hover-color: #713000;
+  --block-header-light-link-text-color: #913700;
+  --block-header-light-link-text-hover-color: #713000;
+  --media-box-header-link-text-color: #913700;
+  --media-box-header-link-text-hover-color: #713000;
+  --comment-color: #9273d0;
+  --background-odd-color: #e6f3ea;
+}

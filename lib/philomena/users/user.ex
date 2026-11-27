@@ -1,4 +1,5 @@
 defmodule Philomena.Users.User do
+  alias Philomena.Config
   alias Philomena.Users.Password
   alias Philomena.Slug
 
@@ -134,7 +135,7 @@ defmodule Philomena.Users.User do
     |> put_api_key()
     |> put_slug()
     |> unique_constraints()
-    |> put_assoc(:settings, %Settings{})
+    |> put_assoc(:settings, %Settings{theme: Config.site_default_theme()})
   end
 
   defp validate_name(changeset) do

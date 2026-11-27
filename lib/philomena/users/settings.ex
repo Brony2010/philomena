@@ -108,7 +108,7 @@ defmodule Philomena.Users.Settings do
   end
 
   def theme_colors do
-    ~W(red orange yellow blue green purple teal pink gray)
+    ~W(red orange yellow blue green lyra purple teal pink gray)
   end
 
   def theme_names do

@@ -1,7 +1,8 @@
 defmodule PhilomenaWeb.LayoutViewTest do
-  use PhilomenaWeb.ConnCase, async: true
+  use PhilomenaWeb.ConnCase, async: false
 
   import Philomena.UsersFixtures
+  alias Philomena.Config
   alias PhilomenaWeb.LayoutView
 
   defp staff_links(conn, user) do
@@ -30,6 +31,33 @@ defmodule PhilomenaWeb.LayoutViewTest do
       bans: LayoutView.manages_bans?(conn),
       moderation_log: LayoutView.can_see_moderation_log?(conn)
     }
+  end
+
+  defp set_site_default_theme(theme) do
+    previous_theme = Application.fetch_env!(:philomena, :site_default_theme)
+    Application.put_env(:philomena, :site_default_theme, theme)
+
+    on_exit(fn ->
+      Application.put_env(:philomena, :site_default_theme, previous_theme)
+    end)
+  end
+
+  describe "guest theme defaults" do
+    test "uses the configured default and its light variant", %{conn: conn} do
+      set_site_default_theme("dark-lyra")
+
+      response = html_response(get(conn, ~p"/settings/edit"), 200)
+
+      assert response =~ ~s(href="/css/dark-lyra.css")
+      assert response =~ ~s(href="/css/light-lyra.css")
+      assert response =~ ~s(data-theme="dark-lyra")
+    end
+
+    test "rejects an unsupported configured default" do
+      set_site_default_theme("not-a-theme")
+
+      assert_raise ArgumentError, fn -> Config.site_default_theme() end
+    end
   end
 
   describe "staff tool visibility" do

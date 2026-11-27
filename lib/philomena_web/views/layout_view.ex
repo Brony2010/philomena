@@ -86,14 +86,16 @@ defmodule PhilomenaWeb.LayoutView do
       when theme in @themes,
       do: static_path(conn, "/css/#{theme}.css")
 
-  def stylesheet_path(_conn, _user),
-    do: ~p"/css/dark-blue.css"
+  def stylesheet_path(conn, _user),
+    do: static_path(conn, "/css/#{Config.site_default_theme()}.css")
 
-  def light_stylesheet_path(_conn),
-    do: ~p"/css/light-blue.css"
+  def light_stylesheet_path(conn) do
+    [_mode, color] = String.split(Config.site_default_theme(), "-")
+    static_path(conn, "/css/light-#{color}.css")
+  end
 
   def theme_name(%{settings: %{theme: theme}}), do: theme
-  def theme_name(_user), do: "dark-blue"
+  def theme_name(_user), do: Config.site_default_theme()
 
   def hide_staff_tools_attribute(conn),
     do: if(conn.cookies["hide_staff_tools"] == "true", do: "true", else: "false")

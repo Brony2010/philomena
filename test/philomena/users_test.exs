@@ -397,6 +397,26 @@ defmodule Philomena.UsersTest do
       assert %Settings{} = user.settings
       assert user.settings.user_id == user.id
     end
+
+    test "uses the configured site theme for new users" do
+      previous_theme = Application.fetch_env!(:philomena, :site_default_theme)
+      Application.put_env(:philomena, :site_default_theme, "dark-lyra")
+
+      on_exit(fn ->
+        Application.put_env(:philomena, :site_default_theme, previous_theme)
+      end)
+
+      email = unique_user_email()
+
+      {:ok, user} =
+        Users.create_registration(actor(), %{
+          name: email,
+          email: email,
+          password: valid_user_password()
+        })
+
+      assert Repo.get!(Settings, user.id).theme == "dark-lyra"
+    end
   end
 
   describe "new_registration/3" do

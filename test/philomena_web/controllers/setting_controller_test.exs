@@ -77,6 +77,26 @@ defmodule PhilomenaWeb.SettingControllerTest do
       assert Repo.get!(Settings, user.id).theme == "dark-green"
     end
 
+    test "accepts both Lyra theme variants", %{conn: conn} do
+      %{conn: conn, user: user} = register_and_log_in_user(%{conn: conn})
+
+      conn =
+        patch(conn, ~p"/settings", %{
+          "user" => %{"settings" => %{"theme_name" => "dark", "theme_color" => "lyra"}}
+        })
+
+      assert redirected_to(conn) == ~p"/settings/edit"
+      assert Repo.get!(Settings, user.id).theme == "dark-lyra"
+
+      conn =
+        put(conn, ~p"/settings", %{
+          "user" => %{"settings" => %{"theme_name" => "light", "theme_color" => "lyra"}}
+        })
+
+      assert redirected_to(conn) == ~p"/settings/edit"
+      assert Repo.get!(Settings, user.id).theme == "light-lyra"
+    end
+
     test "banned users can update their settings", %{conn: conn} do
       %{conn: conn, user: user} = register_and_log_in_banned_user(%{conn: conn})
 
