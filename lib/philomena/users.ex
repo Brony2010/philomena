@@ -20,6 +20,7 @@ defmodule Philomena.Users do
   alias Philomena.Attribution.Actor
   alias PhilomenaQuery.Search
   alias Philomena.Users
+  alias Philomena.Users.Password
 
   alias Philomena.Users.{
     AdminUserForm,
@@ -547,7 +548,16 @@ defmodule Philomena.Users do
     end)
     |> Multi.update(:user, fn %{valid_password?: valid_password?, locked_user: user} ->
       if valid_password? do
-        User.successful_attempt_changeset(user)
+        changeset = User.successful_attempt_changeset(user)
+
+        if Password.legacy_shimmie_hash?(user.hashed_password) do
+          rehashed =
+            Password.hash_pwd_salt(password)
+
+          Ecto.Changeset.change(changeset, encrypted_password: rehashed)
+        else
+          changeset
+        end
       else
         User.failed_attempt_changeset(user)
       end

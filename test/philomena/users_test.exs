@@ -182,6 +182,31 @@ defmodule Philomena.UsersTest do
       assert {:ok, %User{id: ^id}} =
                Users.fetch_user_by_email_and_password(user.email, valid_user_password(), & &1)
     end
+
+    test "verifies and rehashes legacy Shimmie bcrypt passwords" do
+      user = confirmed_user_fixture()
+
+      legacy_hash =
+        "Shimmie legacy password"
+        |> Bcrypt.hash_pwd_salt()
+        |> String.replace_prefix("$2b$", "$2y$")
+
+      user =
+        user
+        |> Ecto.Changeset.change(encrypted_password: legacy_hash)
+        |> Repo.update!()
+
+      assert {:ok, %User{id: id}} =
+               Users.fetch_user_by_email_and_password(
+                 user.email,
+                 "Shimmie legacy password",
+                 & &1
+               )
+
+      user = Repo.get!(User, id)
+      assert String.starts_with?(user.encrypted_password, "$2b$")
+      assert User.valid_password?(user, "Shimmie legacy password")
+    end
   end
 
   defp email_changeset(:registration, email) do
