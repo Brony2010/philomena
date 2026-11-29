@@ -14,6 +14,16 @@
       ' Please check it isn't already here with
       a href="/search/reverse" reverse search.
 
+  .block
+    h4 Upload Requirements
+    ul
+      li
+        strong Maximum allowed file size:
+        span> = " #{@max_size_mib} MiB"
+      li
+        strong Allowed file formats:
+        span> = " #{Enum.join(@allowed_formats, ", ")}"
+
   / todo: extract this
   h4 Select an image
   .image-other

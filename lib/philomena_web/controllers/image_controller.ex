@@ -92,7 +92,12 @@ defmodule PhilomenaWeb.ImageController do
 
   def new(conn, _params) do
     with {:ok, changeset} <- Images.new_image(conn.assigns.actor) do
-      render(conn, "new.html", title: "New Image", changeset: changeset)
+      render(conn, "new.html",
+        title: "New Image",
+        changeset: changeset,
+        max_size_mib: 500,
+        allowed_formats: ["GIF", "JPEG", "PNG", "SVG", "WebM", "MP4"]
+      )
     end
   end
 
