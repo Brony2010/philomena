@@ -3,6 +3,7 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
 
   alias PhilomenaMedia.Analyzers.Analyzer
   alias PhilomenaMedia.Analyzers.Result
+  alias PhilomenaMedia.Analyzers.Video
   alias PhilomenaMedia.Remote
 
   @behaviour Analyzer
@@ -27,29 +28,21 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
            "-select_streams",
            "v:0",
            "-show_entries",
-           "stream=width,height:format=duration",
+           "stream=width,height,sample_aspect_ratio:stream_tags=rotate:stream_side_data=rotation:format=duration",
            "-of",
-           "default=noprint_wrappers=1",
+           "json",
            "-i",
            file
          ]) do
       {output, 0} ->
-        stats =
-          output
-          |> String.trim()
-          |> String.split("\n")
-          |> Map.new(fn line ->
-            [key, value] = String.split(line, "=", parts: 2)
-            {key, value}
-          end)
-
-        width = String.to_integer(stats["width"])
-        height = String.to_integer(stats["height"])
-        {duration, ""} = Float.parse(stats["duration"])
+        %{"streams" => [stream], "format" => %{"duration" => duration}} = JSON.decode!(output)
+        %{"width" => width, "height" => height} = stream
+        {duration, ""} = Float.parse(duration)
+        width = display_width(width, stream["sample_aspect_ratio"])
 
         %{
           animated?: true,
-          dimensions: {width, height},
+          dimensions: Video.dimensions({width, height}, stream),
           duration: duration
         }
 
@@ -60,5 +53,13 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
           duration: 0.0
         }
     end
+  end
+
+  defp display_width(width, ratio) when ratio in [nil, "N/A", "0:1"], do: width
+
+  defp display_width(width, ratio) do
+    [num, den] = ratio |> String.split(":") |> Enum.map(&String.to_integer/1)
+    true = num > 0 and den > 0
+    max(round(width * num / den), 1)
   end
 end

@@ -95,6 +95,120 @@ defmodule PhilomenaMedia.Processors.Mp4Test do
   test "returns an error when the preview cannot be generated" do
     invalid_video = Briefly.create!(extname: ".mp4")
 
-    assert :error = Mp4.intensities(%Result{duration: 1.0}, invalid_video)
+    assert :error = Mp4.intensities(%Result{duration: 1.0, dimensions: {64, 64}}, invalid_video)
+  end
+
+  test "renders rotated non-square pixels with the correct orientation and proportions" do
+    image = Briefly.create!(extname: ".png")
+    source = Briefly.create!(extname: ".mp4")
+    video = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} =
+      Remote.cmd("magick", [
+        "-size",
+        "320x240",
+        "xc:red",
+        "-fill",
+        "blue",
+        "-draw",
+        "rectangle 0,0 159,239",
+        image
+      ])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-loop",
+        "1",
+        "-framerate",
+        "5",
+        "-i",
+        image,
+        "-t",
+        "0.4",
+        "-vf",
+        "setsar=2/1",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        source
+      ])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-display_rotation",
+        "90",
+        "-i",
+        source,
+        "-map",
+        "0:v:0",
+        "-c",
+        "copy",
+        video
+      ])
+
+    {:ok, analysis} = Analyzers.analyze_path(video)
+    assert analysis.dimensions == {240, 640}
+    edit_script = Mp4.process(analysis, video, thumb: {120, 120})
+
+    assert {:ok, %{dimensions: {240, 640}}} =
+             Analyzers.analyze_path(edit_script[:replace_original])
+
+    for {name, expected} <- [
+          {"full.webm", "240x640\n"},
+          {"thumb.webm", "44x120\n"},
+          {"thumb.mp4", "44x120\n"},
+          {"thumb.gif", "44x120\n"},
+          {"rendered.png", "240x640\n"}
+        ] do
+      assert {:copy, output, ^name} =
+               Enum.find(edit_script[:thumbnails], &match?({:copy, _, ^name}, &1))
+
+      assert {^expected, 0} =
+               Remote.cmd("ffprobe", [
+                 "-v",
+                 "error",
+                 "-select_streams",
+                 "v:0",
+                 "-show_entries",
+                 "stream=width,height",
+                 "-of",
+                 "csv=p=0:s=x",
+                 output
+               ])
+    end
+
+    for name <- ["rendered.png", "full.webm"] do
+      {:copy, output, ^name} =
+        Enum.find(edit_script[:thumbnails], &match?({:copy, _, ^name}, &1))
+
+      frame = Briefly.create!(extname: ".png")
+
+      {_output, 0} =
+        Remote.cmd("ffmpeg", [
+          "-loglevel",
+          "0",
+          "-y",
+          "-i",
+          output,
+          "-frames:v",
+          "1",
+          frame
+        ])
+
+      assert {"1 1", 0} =
+               Remote.cmd("magick", [
+                 frame,
+                 "-format",
+                 "%[fx:p{120,10}.r > p{120,10}.b] %[fx:p{120,630}.b > p{120,630}.r]",
+                 "info:"
+               ])
+    end
   end
 end

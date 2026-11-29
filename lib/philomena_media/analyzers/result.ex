@@ -7,6 +7,7 @@ defmodule PhilomenaMedia.Analyzers.Result do
   - `:duration` - the maximum duration of the media file, or 0 if not applicable
   - `:extension` - the file extension the media file should take, based on its contents
   - `:mime_type` - the MIME type the media file should take, based on its contents
+  - `:dimensions` describes the displayed image after rotation and pixel aspect ratio correction
 
   ## Example
 

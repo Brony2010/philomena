@@ -3,6 +3,7 @@ defmodule PhilomenaMedia.Analyzers.Webm do
 
   alias PhilomenaMedia.Analyzers.Analyzer
   alias PhilomenaMedia.Analyzers.Result
+  alias PhilomenaMedia.Analyzers.Video
   alias PhilomenaMedia.Remote
 
   @behaviour Analyzer
@@ -29,7 +30,26 @@ defmodule PhilomenaMedia.Analyzers.Webm do
           |> String.split(" ")
           |> Enum.map(&String.to_integer/1)
 
-        %{animated?: frames > 1, dimensions: {width, height}, duration: num / den}
+        {probe, 0} =
+          Remote.cmd("ffprobe", [
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream_tags=rotate:stream_side_data=rotation",
+            "-of",
+            "json",
+            file
+          ])
+
+        %{"streams" => [stream]} = JSON.decode!(probe)
+
+        %{
+          animated?: frames > 1,
+          dimensions: Video.dimensions({width, height}, stream),
+          duration: num / den
+        }
 
       _ ->
         %{animated?: false, dimensions: {0, 0}, duration: 0.0}

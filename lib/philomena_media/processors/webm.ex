@@ -5,6 +5,7 @@ defmodule PhilomenaMedia.Processors.Webm do
   alias PhilomenaMedia.Analyzers.Result
   alias PhilomenaMedia.Remote
   alias PhilomenaMedia.GifPreview
+  alias PhilomenaMedia.VideoPreview
   alias PhilomenaMedia.Processors.Processor
   alias PhilomenaMedia.Processors
   import Bitwise
@@ -29,7 +30,7 @@ defmodule PhilomenaMedia.Processors.Webm do
     dimensions = analysis.dimensions
     duration = analysis.duration
     stripped = strip(file)
-    {:ok, preview} = preview(duration, stripped)
+    {:ok, preview} = VideoPreview.preview(stripped, duration, dimensions)
     mp4 = scale_mp4_only(stripped, dimensions, dimensions)
 
     {:ok, intensities} = Intensities.file(preview)
@@ -49,20 +50,8 @@ defmodule PhilomenaMedia.Processors.Webm do
 
   @spec intensities(Result.t(), Path.t()) :: {:ok, Intensities.t()} | :error
   def intensities(analysis, file) do
-    with {:ok, preview} <- preview(analysis.duration, file) do
+    with {:ok, preview} <- VideoPreview.preview(file, analysis.duration, analysis.dimensions) do
       Intensities.file(preview)
-    end
-  end
-
-  defp preview(duration, file) do
-    preview = Briefly.create!(extname: ".png")
-
-    case Remote.cmd("mediathumb", [file, to_string(duration / 2), preview]) do
-      {_output, 0} ->
-        {:ok, preview}
-
-      _ ->
-        :error
     end
   end
 

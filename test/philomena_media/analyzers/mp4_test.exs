@@ -44,4 +44,79 @@ defmodule PhilomenaMedia.Analyzers.Mp4Test do
 
     assert_in_delta duration, 2.0, 0.1
   end
+
+  test "analyzes display dimensions with rotation and non-square pixels" do
+    image = Briefly.create!(extname: ".png")
+    video = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} = Remote.cmd("magick", ["-size", "320x240", "xc:red", image])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-loop",
+        "1",
+        "-framerate",
+        "5",
+        "-i",
+        image,
+        "-t",
+        "0.4",
+        "-vf",
+        "setsar=2/1",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        video
+      ])
+
+    assert {:ok, %Result{dimensions: {640, 240}}} = Analyzers.analyze_path(video)
+
+    narrow = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-i",
+        video,
+        "-vf",
+        "setsar=9/16",
+        "-c:v",
+        "libx264",
+        narrow
+      ])
+
+    assert {:ok, %Result{dimensions: {180, 240}}} = Analyzers.analyze_path(narrow)
+
+    for {rotation, dimensions} <- [
+          {"90", {240, 640}},
+          {"-90", {240, 640}},
+          {"180", {640, 240}}
+        ] do
+      rotated = Briefly.create!(extname: ".mp4")
+
+      {_output, 0} =
+        Remote.cmd("ffmpeg", [
+          "-loglevel",
+          "0",
+          "-y",
+          "-display_rotation",
+          rotation,
+          "-i",
+          video,
+          "-map",
+          "0:v:0",
+          "-c",
+          "copy",
+          rotated
+        ])
+
+      assert {:ok, %Result{dimensions: ^dimensions}} = Analyzers.analyze_path(rotated)
+    end
+  end
 end

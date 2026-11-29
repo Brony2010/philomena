@@ -84,8 +84,16 @@ defmodule Philomena.Images.Thumbnailer do
     file = download_image_file(image)
     {:ok, analysis} = Analyzers.analyze_path(file)
 
+    sizing_image =
+      if analysis.mime_type in ["video/mp4", "video/webm"] do
+        {width, height} = analysis.dimensions
+        %{image | image_width: width, image_height: height}
+      else
+        image
+      end
+
     file =
-      apply_edit_script(image, file, Processors.process(analysis, file, generated_sizes(image)))
+      apply_edit_script(image, file, Processors.process(analysis, file, generated_sizes(sizing_image)))
 
     generate_dupe_reports(image)
     recompute_meta(image, file, :thumbnail)
