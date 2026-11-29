@@ -30,11 +30,29 @@ defmodule PhilomenaMedia.Processors.Mp4 do
     duration = analysis.duration
     stripped = strip(file)
     {:ok, preview} = preview(duration, stripped)
-    webm = scale_webm_only(stripped, dimensions, dimensions)
+
+    webm =
+      try do
+        scale_webm_only(stripped, dimensions, dimensions)
+      rescue
+        MatchError ->
+          transcoded = transcode_audio_to_aac(stripped)
+          scale_webm_only(transcoded, dimensions, dimensions)
+      end
 
     {:ok, intensities} = Intensities.file(preview)
 
-    scaled = Enum.flat_map(versions, &scale(stripped, duration, dimensions, &1))
+    scaled =
+      Enum.flat_map(versions, fn scale_tuple ->
+        try do
+          scale(stripped, duration, dimensions, scale_tuple)
+        rescue
+          MatchError ->
+            transcoded = transcode_audio_to_aac(stripped)
+            scale(transcoded, duration, dimensions, scale_tuple)
+        end
+      end)
+
     webm = [{:copy, webm, "full.webm"}]
 
     [
@@ -105,6 +123,32 @@ defmodule PhilomenaMedia.Processors.Mp4 do
       ])
 
     stripped
+  end
+
+  defp transcode_audio_to_aac(file) do
+    transcoded = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-i",
+        file,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
+        "-c:v",
+        "copy",
+        "-c:a",
+        "aac",
+        "-movflags",
+        "+faststart",
+        transcoded
+      ])
+
+    transcoded
   end
 
   defp scale(file, duration, dimensions, {thumb_name, target_dimensions}) do
