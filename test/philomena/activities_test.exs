@@ -144,6 +144,46 @@ defmodule Philomena.ActivitiesTest do
       assert Enum.map(front.top_scoring.entries, & &1.id) == [liked.id, newer.id]
     end
 
+    test "the trending strip uses the configured time window" do
+      original_days = Application.fetch_env!(:philomena, :trending_days)
+      Application.put_env(:philomena, :trending_days, 180)
+      on_exit(fn -> Application.put_env(:philomena, :trending_days, original_days) end)
+
+      inside = image_fixture(first_seen_at: hours_ago(179 * 24))
+      image_fixture(first_seen_at: hours_ago(181 * 24))
+      SearchHelpers.reindex_all!(Image)
+
+      seed = Enum.find(1..1000, fn seed -> seed_rand(seed) && :rand.uniform(6) == 1 end)
+      seed_rand(seed)
+
+      assert {:ok, front} = Activities.show_activity(actor(), scope(), filter(), false)
+      assert Enum.map(front.top_scoring.entries, & &1.id) == [inside.id]
+    end
+
+    test "the recent comments strip uses the configured time window" do
+      original_days = Application.fetch_env!(:philomena, :recent_comments_days)
+      Application.put_env(:philomena, :recent_comments_days, 30)
+      on_exit(fn -> Application.put_env(:philomena, :recent_comments_days, original_days) end)
+
+      image = image_fixture()
+
+      inside =
+        image
+        |> comment_fixture()
+        |> Ecto.Changeset.change(created_at: hours_ago(29 * 24))
+        |> Repo.update!()
+
+      image
+      |> comment_fixture()
+      |> Ecto.Changeset.change(created_at: hours_ago(31 * 24))
+      |> Repo.update!()
+
+      SearchHelpers.reindex_all!(Comment)
+
+      assert {:ok, front} = Activities.show_activity(actor(), scope(), filter(), false)
+      assert Enum.map(front.comments.entries, & &1.id) == [inside.id]
+    end
+
     test "the recent listing preloads each image's tags" do
       image = image_fixture(created_at: hours_ago(1))
       SearchHelpers.reindex_all!(Image)

@@ -62,20 +62,24 @@ defmodule Philomena.Activities do
     {images_definition, _tags} =
       ImageSearch.default_query(actor, scope, pagination: %{scope.pagination | page_number: 1})
 
+    trending_days = Application.fetch_env!(:philomena, :trending_days)
+
     {top_scoring_definition, _tags} =
       ImageSearch.query(
         actor,
         scope,
         {{:field, :wilson_score}, :desc},
-        %{range: %{first_seen_at: %{gt: "now-3d"}}},
+        %{range: %{first_seen_at: %{gt: "now-#{trending_days}d"}}},
         pagination: %{page_number: :rand.uniform(6), page_size: 4}
       )
+
+    recent_comments_days = Application.fetch_env!(:philomena, :recent_comments_days)
 
     comments_definition =
       Comments.comment_search_definition(
         actor,
         filter,
-        %{range: %{created_at: %{gt: "now-1w"}}},
+        %{range: %{created_at: %{gt: "now-#{recent_comments_days}d"}}},
         pagination: %{page_number: 1, page_size: 6},
         show_hidden: false
       )

@@ -14,6 +14,13 @@ config :bcrypt_elixir,
       System.get_env("BCRYPT_ROUNDS", if(config_env() == :test, do: "4", else: "12"))
     )
 
+days_from_env = fn name, default ->
+  case Integer.parse(System.get_env(name, default)) do
+    {days, ""} when days in 1..365_000 -> days
+    _ -> raise "#{name} must be an integer between 1 and 365000"
+  end
+end
+
 config :philomena,
   anonymous_name_salt: System.fetch_env!("ANONYMOUS_NAME_SALT"),
   site_name:
@@ -30,6 +37,9 @@ config :philomena,
   site_favicon_url: System.get_env("SITE_FAVICON_URL", "/images/phoenix.svg"),
   site_theme_color: System.get_env("SITE_THEME_COLOR", "#618fc3"),
   site_default_theme: System.get_env("SITE_DEFAULT_THEME", "dark-blue"),
+  trending_days: days_from_env.("TRENDING_DAYS", "3"),
+  recent_comments_days: days_from_env.("RECENT_COMMENTS_DAYS", "7"),
+  most_commented_days: days_from_env.("MOST_COMMENTED_DAYS", "3"),
   hcaptcha_secret_key: System.fetch_env!("HCAPTCHA_SECRET_KEY"),
   hcaptcha_site_key: System.fetch_env!("HCAPTCHA_SITE_KEY"),
   opensearch_url: System.get_env("OPENSEARCH_URL", "https://admin:admin@localhost:9200"),

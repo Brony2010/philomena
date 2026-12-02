@@ -21,6 +21,8 @@ defmodule PhilomenaWeb.ActivityController do
         images: page.images,
         comments: page.comments,
         top_scoring: page.top_scoring,
+        trending_days: Application.fetch_env!(:philomena, :trending_days),
+        most_commented_days: Application.fetch_env!(:philomena, :most_commented_days),
         watched: page.watched,
         featured_image: page.featured_image,
         streams: page.streams,

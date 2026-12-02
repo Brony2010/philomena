@@ -34,6 +34,28 @@ defmodule PhilomenaWeb.ActivityControllerTest do
       assert html_response(conn, 200) =~ "Homepage - Derpibooru"
     end
 
+    test "the trending link uses the configured time window", %{conn: conn} do
+      original_days = Application.fetch_env!(:philomena, :trending_days)
+      Application.put_env(:philomena, :trending_days, 180)
+      on_exit(fn -> Application.put_env(:philomena, :trending_days, original_days) end)
+
+      response = html_response(get(conn, ~p"/"), 200)
+
+      assert response =~
+               "href=\"/search?q=first_seen_at.gt%3A180+days+ago&amp;sf=wilson_score&amp;sd=desc\""
+    end
+
+    test "the most-commented link uses its configured time window", %{conn: conn} do
+      original_days = Application.fetch_env!(:philomena, :most_commented_days)
+      Application.put_env(:philomena, :most_commented_days, 30)
+      on_exit(fn -> Application.put_env(:philomena, :most_commented_days, original_days) end)
+
+      response = html_response(get(conn, ~p"/"), 200)
+
+      assert response =~
+               "href=\"/search?q=first_seen_at.gt%3A30+days+ago&amp;sf=comment_count&amp;sd=desc\""
+    end
+
     test "shows recent images, comments, and forum topics", %{conn: conn} do
       image = image_fixture(created_at: hours_ago(1))
       comment = comment_fixture(image, nil, %{"body" => "Test activity comment body"})
