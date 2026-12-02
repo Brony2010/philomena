@@ -314,6 +314,32 @@ describe('image-expansion', () => {
       expect(video?.className).toBe('image-partscaled');
     });
 
+    it('should render mp4 video with scaled class when scaled is true', () => {
+      const uris = JSON.stringify({
+        full: '/videos/video.mp4',
+      });
+      const elem = createImageTarget('1920', '1080', '5000000', 'video/mp4', 'true', uris);
+
+      pickAndResize(elem);
+
+      const video = $<HTMLVideoElement>('video', elem);
+      expect(video).not.toBeNull();
+      expect(video?.className).toBe('image-scaled');
+    });
+
+    it('should render mp4 video with partscaled class when scaled is partscaled', () => {
+      const uris = JSON.stringify({
+        full: '/videos/video.mp4',
+      });
+      const elem = createImageTarget('1920', '1080', '5000000', 'video/mp4', 'partscaled', uris);
+
+      pickAndResize(elem);
+
+      const video = $<HTMLVideoElement>('video', elem);
+      expect(video).not.toBeNull();
+      expect(video?.className).toBe('image-partscaled');
+    });
+
     it('should prefer mp4 when serve_webm is enabled and mp4 is available', () => {
       vi.spyOn(store, 'get').mockReturnValue(true);
 
@@ -328,9 +354,9 @@ describe('image-expansion', () => {
 
       expect(elem.innerHTML).toContain('src="/videos/video.webm"');
       expect(elem.innerHTML).toContain('src="/videos/video.mp4"');
-      expect(elem.innerHTML).toContain('width="1920"');
-      expect(elem.innerHTML).toContain('height="1080"');
-      expect(elem.classList.contains('full-height')).toBe(true);
+      expect(elem.innerHTML).not.toContain('width="1920"');
+      expect(elem.innerHTML).not.toContain('height="1080"');
+      expect(elem.classList.contains('full-height')).toBe(false);
     });
 
     it('should add muted attribute when unmute_videos is not set', () => {

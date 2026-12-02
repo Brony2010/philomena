@@ -135,28 +135,19 @@ export function pickAndResize(elem: ImageTargetElement) {
   const muted = store.get<boolean>('unmute_videos') ? '' : 'muted';
   const autoplay = elem.classList.contains('hidden') ? '' : 'autoplay'; // Fix for spoilered image pages
 
-  if (imageFormat === 'mp4') {
-    const webmUri = (usesFullUri && uris.webm) || uri.replace(/mp4$/, 'webm');
-    elem.classList.add('full-height');
-    elem.insertAdjacentHTML(
-      'afterbegin',
-      `<video controls ${autoplay} loop ${muted} playsinline preload="auto" id="image-display"
-           width="${imageWidth}" height="${imageHeight}">
-        <source src="${uri}" type="video/mp4">
-        <source src="${webmUri}" type="video/webm">
-        <p class="block block--fixed block--warning">
-          Your browser supports neither MP4/H264 nor
-          WebM/VP8! Please update it to the latest version.
-        </p>
-       </video>`,
-    );
-  } else if (imageFormat === 'webm') {
-    const mp4Uri = (usesFullUri && uris.mp4) || uri.replace(/webm$/, 'mp4');
+  if (imageFormat === 'mp4' || imageFormat === 'webm') {
+    const webmUri = (usesFullUri && uris.webm) || uri.replace(/(?:webm|mp4)$/, 'webm');
+    const mp4Uri = (usesFullUri && uris.mp4) || uri.replace(/(?:webm|mp4)$/, 'mp4');
+    const sources =
+      imageFormat === 'mp4'
+        ? `<source src="${mp4Uri}" type="video/mp4">
+        <source src="${webmUri}" type="video/webm">`
+        : `<source src="${webmUri}" type="video/webm">
+        <source src="${mp4Uri}" type="video/mp4">`;
     elem.insertAdjacentHTML(
       'afterbegin',
       `<video controls ${autoplay} loop ${muted} playsinline id="image-display">
-        <source src="${uri}" type="video/webm">
-        <source src="${mp4Uri}" type="video/mp4">
+        ${sources}
         <p class="block block--fixed block--warning">
           Your browser supports neither MP4/H264 nor
           WebM/VP8! Please update it to the latest version.
