@@ -68,6 +68,20 @@ json_config =
   |> Map.new(fn {name, file} ->
     {name, JSON.decode!(File.read!("#{app_dir}/config/#{file}"))}
   end)
+  |> Map.update!(:footer, fn footer ->
+    changelog_url =
+      System.get_env(
+        "CHANGELOG_URL",
+        "https://github.com/philomena-dev/philomena/commits/master"
+      )
+
+    Map.update!(footer, "Help & Information", fn rows ->
+      Enum.map(rows, fn
+        %{"url" => "CHANGELOG_URL"} = row -> Map.put(row, "url", changelog_url)
+        row -> row
+      end)
+    end)
+  end)
 
 config :philomena,
   config: json_config

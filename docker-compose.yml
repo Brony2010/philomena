@@ -56,6 +56,7 @@ services:
       - S3_BUCKET=philomena
       - AWS_ACCESS_KEY_ID=local-identity
       - AWS_SECRET_ACCESS_KEY=local-credential
+      - CHANGELOG_URL=https://github.com/philomena-dev/philomena/commits/master
     working_dir: /srv/philomena
     tty: true
     volumes:

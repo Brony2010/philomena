@@ -36,7 +36,7 @@
   "Help & Information": [
     {
       "title": "Changelog",
-      "url": "https://github.com/philomena-dev/philomena/commits/master",
+      "url": "CHANGELOG_URL",
       "bold": true,
       "target": "_blank"
     },
