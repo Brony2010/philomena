@@ -39,7 +39,8 @@ defmodule PhilomenaMedia.Analyzers.Mp4Test do
               dimensions: {320, 240},
               duration: duration,
               extension: "mp4",
-              mime_type: "video/mp4"
+              mime_type: "video/mp4",
+              video_codec: "h264"
             }} = Analyzers.analyze_path(video)
 
     assert_in_delta duration, 2.0, 0.1

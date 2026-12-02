@@ -15,6 +15,7 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
     %Result{
       extension: "mp4",
       mime_type: "video/mp4",
+      video_codec: stats.video_codec,
       animated?: stats.animated?,
       duration: stats.duration,
       dimensions: stats.dimensions
@@ -28,7 +29,7 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
            "-select_streams",
            "v:0",
            "-show_entries",
-           "stream=width,height,sample_aspect_ratio:stream_tags=rotate:stream_side_data=rotation:format=duration",
+           "stream=codec_name,width,height,sample_aspect_ratio:stream_tags=rotate:stream_side_data=rotation:format=duration",
            "-of",
            "json",
            "-i",
@@ -43,14 +44,16 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
         %{
           animated?: true,
           dimensions: Video.dimensions({width, height}, stream),
-          duration: duration
+          duration: duration,
+          video_codec: stream["codec_name"]
         }
 
       _ ->
         %{
           animated?: false,
           dimensions: {0, 0},
-          duration: 0.0
+          duration: 0.0,
+          video_codec: nil
         }
     end
   end

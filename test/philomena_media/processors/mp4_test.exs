@@ -98,6 +98,47 @@ defmodule PhilomenaMedia.Processors.Mp4Test do
     assert :error = Mp4.intensities(%Result{duration: 1.0, dimensions: {64, 64}}, invalid_video)
   end
 
+  test "transcodes the full-size HEVC MP4 to H.264" do
+    image = Briefly.create!(extname: ".png")
+    video = Briefly.create!(extname: ".mp4")
+
+    {_output, 0} = Remote.cmd("magick", ["-size", "320x240", "xc:red", image])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-loop",
+        "1",
+        "-framerate",
+        "10",
+        "-i",
+        image,
+        "-t",
+        "2",
+        "-c:v",
+        "libx265",
+        "-pix_fmt",
+        "yuv420p",
+        "-tag:v",
+        "hvc1",
+        video
+      ])
+
+    assert {:ok, %{video_codec: "hevc"} = analysis} = Analyzers.analyze_path(video)
+    edit_script = Mp4.process(analysis, video, [])
+
+    assert {:ok, %{video_codec: "h264"}} =
+             Analyzers.analyze_path(edit_script[:replace_original])
+
+    assert {:copy, full_webm, "full.webm"} =
+             Enum.find(edit_script[:thumbnails], &match?({:copy, _, "full.webm"}, &1))
+
+    assert {:ok, %{video_codec: "hevc"}} = Analyzers.analyze_path(video)
+    assert File.exists?(full_webm)
+  end
+
   test "renders rotated non-square pixels with the correct orientation and proportions" do
     image = Briefly.create!(extname: ".png")
     source = Briefly.create!(extname: ".mp4")

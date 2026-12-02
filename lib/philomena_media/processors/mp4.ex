@@ -30,6 +30,12 @@ defmodule PhilomenaMedia.Processors.Mp4 do
     dimensions = analysis.dimensions
     duration = analysis.duration
     stripped = strip(file)
+
+    full_mp4 =
+      if analysis.video_codec == "hevc",
+        do: transcode_hevc_to_h264(stripped, dimensions),
+        else: stripped
+
     {:ok, preview} = VideoPreview.preview(stripped, duration, dimensions)
 
     webm =
@@ -57,7 +63,7 @@ defmodule PhilomenaMedia.Processors.Mp4 do
     webm = [{:copy, webm, "full.webm"}]
 
     [
-      replace_original: stripped,
+      replace_original: full_mp4,
       intensities: intensities,
       thumbnails: scaled ++ webm ++ [{:copy, preview, "rendered.png"}]
     ]
@@ -119,6 +125,43 @@ defmodule PhilomenaMedia.Processors.Mp4 do
         "copy",
         "-c:a",
         "aac",
+        "-movflags",
+        "+faststart",
+        transcoded
+      ])
+
+    transcoded
+  end
+
+  defp transcode_hevc_to_h264(file, dimensions) do
+    transcoded = Briefly.create!(extname: ".mp4")
+    filter = scale_filter(dimensions, dimensions)
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-i",
+        file,
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0?",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        "yuv420p",
+        "-profile:v",
+        "main",
+        "-c:a",
+        "aac",
+        "-vf",
+        filter,
         "-movflags",
         "+faststart",
         transcoded
