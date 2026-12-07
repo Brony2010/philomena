@@ -1003,6 +1003,28 @@ defmodule Philomena.TagsTest do
     end
   end
 
+  describe "source tag categories" do
+    test "new namespaced tags receive their intended categories" do
+      for {namespace, category} <- [
+            {"artist", "origin"},
+            {"character", "character"},
+            {"creator", "origin"},
+            {"fetish", "fetish"},
+            {"toy", "toy"}
+          ] do
+        tag =
+          %Tag{}
+          |> Tag.creation_changeset(%{name: "#{namespace}:example"})
+          |> Ecto.Changeset.apply_action!(:insert)
+
+        assert {tag.namespace, tag.name_in_namespace, tag.category} ==
+                 {namespace, "example", category}
+
+        assert Tag.changeset(%Tag{implied_tags: []}, %{category: category}).valid?
+      end
+    end
+  end
+
   describe "Tag.creation_changeset/2 name length limit" do
     test "accepts a name of exactly the limit" do
       name = String.duplicate("a", @limit)

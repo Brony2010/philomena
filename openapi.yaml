@@ -1374,15 +1374,18 @@ components:
           type: [string, 'null']
           description: The category class of this tag.
           enum:
+            - body-type
             - character
             - content-fanmade
             - content-official
             - error
+            - fetish
             - oc
             - origin
             - rating
             - species
             - spoiler
+            - toy
         aliased_tag:
           type: [string, 'null']
           description: The slug of the tag this tag is aliased to, if any.

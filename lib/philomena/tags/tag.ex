@@ -13,11 +13,14 @@ defmodule Philomena.Tags.Tag do
     "art pack",
     "ask",
     "blog",
+    "character",
     "colorist",
     "comic",
     "commissioner",
+    "creator",
     "editor",
     "fanfic",
+    "fetish",
     "oc",
     "parent",
     "parents",
@@ -25,20 +28,25 @@ defmodule Philomena.Tags.Tag do
     "series",
     "species",
     "spoiler",
+    "toy",
     "video"
   ]
 
   @namespace_categories %{
     "artist" => "origin",
     "art pack" => "content-fanmade",
+    "character" => "character",
     "colorist" => "origin",
     "comic" => "content-fanmade",
+    "creator" => "origin",
     "editor" => "origin",
     "fanfic" => "content-fanmade",
+    "fetish" => "fetish",
     "oc" => "oc",
     "photographer" => "origin",
     "series" => "content-fanmade",
     "spoiler" => "spoiler",
+    "toy" => "toy",
     "video" => "content-fanmade"
   }
 
@@ -244,7 +252,9 @@ defmodule Philomena.Tags.Tag do
         &1.category != "character",
         &1.category != "oc",
         &1.category != "species",
+        &1.category != "toy",
         &1.category != "body-type",
+        &1.category != "fetish",
         &1.category != "content-fanmade",
         &1.category != "content-official",
         &1.category != "spoiler",
@@ -261,7 +271,9 @@ defmodule Philomena.Tags.Tag do
       "character",
       "oc",
       "species",
+      "toy",
       "body-type",
+      "fetish",
       "content-fanmade",
       "content-official",
       "spoiler"

@@ -28,6 +28,8 @@
     --tag-category-content-fanmade-color: $tag-category-content-fanmade-color;
     --tag-category-species-color: $tag-category-species-color;
     --tag-category-body-type-color: $tag-category-body-type-color;
+    --tag-category-fetish-color: $tag-category-fetish-color;
+    --tag-category-toy-color: $tag-category-toy-color;
     --commission-category-color: $commission-category-color;
     --image-overlay-color: $image-overlay-color;
     --image-overlay-background-color: $image-overlay-background-color;
@@ -133,6 +135,10 @@
     --tag-category-species-border: hsl(from $tag-category-species-color h s calc(l + 25));
     --tag-category-body-type-background: hsl(from $tag-category-body-type-color h s calc(l + 45));
     --tag-category-body-type-border: hsl(from $tag-category-body-type-color h s calc(l + 35));
+    --tag-category-fetish-background: hsl(from $tag-category-fetish-color h s calc(l + 45));
+    --tag-category-fetish-border: hsl(from $tag-category-fetish-color h s calc(l + 35));
+    --tag-category-toy-background: hsl(from $tag-category-toy-color h s calc(l + 60));
+    --tag-category-toy-border: hsl(from $tag-category-toy-color h s calc(l + 25));
 
     --commission-category-background: hsl(from $commission-category-color h calc(s + 12) calc(l + 40));
     --commission-category-border: hsl(from $commission-category-color h s calc(l + 20));

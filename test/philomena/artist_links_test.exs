@@ -131,6 +131,22 @@ defmodule Philomena.ArtistLinksTest do
   end
 
   describe "create_artist_link/3" do
+    test "allows creator tags" do
+      user = confirmed_user_fixture()
+      tag = tag_fixture(name: "creator:link-test")
+
+      assert tag.category == "origin"
+
+      assert {:ok, {_user, link}} =
+               ArtistLinks.create_artist_link(
+                 actor(user),
+                 user.slug,
+                 link_params(%{"tag_name" => tag.name})
+               )
+
+      assert link.tag_id == tag.id
+    end
+
     test "the profile owner inserts an unverified link" do
       user = confirmed_user_fixture()
 

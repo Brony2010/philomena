@@ -235,6 +235,8 @@
 @mixin tag-category content-fanmade;
 @mixin tag-category species;
 @mixin tag-category body-type;
+@mixin tag-category fetish;
+@mixin tag-category toy;
 
 .tag-page .tag,
 .tagsinput .tag {
