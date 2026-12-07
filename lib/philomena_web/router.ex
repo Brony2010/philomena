@@ -78,7 +78,7 @@ defmodule PhilomenaWeb.Router do
     resources "/registrations", RegistrationController, only: [:new, :create], singleton: true
     resources "/confirmations", ConfirmationController, only: [:new, :create]
     resources "/passwords", PasswordController, only: [:new, :create, :edit, :update]
-    resources "/unlocks", UnlockController, only: [:new, :create, :show]
+    resources "/unlocks", UnlockController, only: [:show]
     resources "/reactivations", ReactivationController, only: [:show, :update]
   end
 
@@ -352,7 +352,7 @@ defmodule PhilomenaWeb.Router do
     scope "/admin", Admin, as: :admin do
       resources "/reports", ReportController, only: [:index, :show] do
         resources "/claim", Report.ClaimController, only: [:create, :delete], singleton: true
-        resources "/close", Report.CloseController, only: [:create], singleton: true
+        resources "/close", Report.CloseController, only: [:create, :delete], singleton: true
       end
 
       resources "/approvals", ApprovalController, only: [:index]

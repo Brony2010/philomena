@@ -17,6 +17,7 @@ defmodule Philomena.Images do
 
   alias Philomena.Multi
   alias Philomena.Repo
+  alias Philomena.Events
 
   alias PhilomenaQuery.Search
   alias Philomena.ThumbnailWorker
@@ -69,8 +70,6 @@ defmodule Philomena.Images do
   alias Philomena.SourceChanges.SourceChange
   alias Philomena.Users
   alias Philomena.Users.User
-  alias PhilomenaWeb.Api.Json.ImageView
-  alias PhilomenaWeb.Endpoint
   alias PhilomenaQuery.Batch
 
   @source_update_window 5
@@ -123,76 +122,53 @@ defmodule Philomena.Images do
   ## Event broadcasting
 
   defp broadcast_image_create(image) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:create",
-      ImageView.render("show.json", %{image: image, interactions: []})
-    )
+    Events.broadcast(%Events.ImageCreate{image: image})
   end
 
   defp broadcast_image_update(image) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:update",
-      ImageView.render("show.json", %{image: image, interactions: []})
-    )
+    Events.broadcast(%Events.ImageUpdate{image: image})
   end
 
   defp broadcast_description_update(image, old_description) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:description_update",
-      %{image_id: image.id, added: image.description, removed: old_description}
-    )
+    Events.broadcast(%Events.ImageDescriptionUpdate{
+      image_id: image.id,
+      new_description: image.description,
+      old_description: old_description
+    })
 
     broadcast_image_update(image)
   end
 
   defp broadcast_source_update(image, added, removed) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:source_update",
-      %{image_id: image.id, added: [added], removed: [removed]}
-    )
+    Events.broadcast(%Events.ImageSourceUpdate{
+      image_id: image.id,
+      added_sources: added,
+      removed_sources: removed
+    })
 
     broadcast_image_update(image)
   end
 
   defp broadcast_tag_update(image, added, removed) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:tag_update",
-      %{
-        image_id: image.id,
-        added: Enum.map(added, & &1.name),
-        removed: Enum.map(removed, & &1.name)
-      }
-    )
+    Events.broadcast(%Events.ImageTagUpdate{
+      image_id: image.id,
+      added_tag_names: Enum.map(added, & &1.name),
+      removed_tag_names: Enum.map(removed, & &1.name)
+    })
 
     broadcast_image_update(image)
   end
 
   defp broadcast_image_merge(image, duplicate_of_image) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:merge",
-      %{
-        image: ImageView.render("image.json", %{image: image}),
-        duplicate_of_image: ImageView.render("image.json", %{image: duplicate_of_image})
-      }
-    )
+    Events.broadcast(%Events.ImageMerge{image: image, duplicate_of_image: duplicate_of_image})
   end
 
   defp broadcast_batch_update(image_ids, added_tags, removed_tags) do
-    Endpoint.broadcast!(
-      "firehose",
-      "image:batch_tag_update",
-      %{
-        image_ids: image_ids,
-        added: Enum.map(added_tags, & &1.name),
-        removed: Enum.map(removed_tags, & &1.name)
-      }
-    )
+    Events.broadcast(%Events.ImageBatchUpdate{
+      image_ids: image_ids,
+      added_tag_names: Enum.map(added_tags, & &1.name),
+      removed_tag_names: Enum.map(removed_tags, & &1.name)
+    })
   end
 
   ## Moderation and lifecycle
@@ -2231,6 +2207,7 @@ defmodule Philomena.Images do
          {:ok, image} <- load_image_member(actor, :tamper, image_id),
          {:ok, user} <- Loader.fetch(User, user_id) do
       Multi.new()
+      |> Multi.lock_one(:locked_image, where(Image, id: ^image.id))
       |> ImageVotes.delete_vote_for_loaded_image(image, user)
       |> ModerationLogs.put_log(:moderation_log, actor, fn changes ->
         vote_type = deleted_vote_type(changes)
@@ -3350,6 +3327,7 @@ defmodule Philomena.Images do
     with :ok <- verify_write_access(actor),
          {:ok, image} <- load_image_member(actor, :vote, image_id) do
       Multi.new()
+      |> Multi.lock_one(:locked_image, where(Image, id: ^image.id))
       |> ImageHides.delete_hide_for_loaded_image(image, actor.user)
       |> Multi.transact()
       |> case do
@@ -3415,6 +3393,7 @@ defmodule Philomena.Images do
            load_image_member(actor, :vote, image_id, [:sources, tags: :aliases]),
          :ok <- Filtering.verify_not_forced(actor, image) do
       Multi.new()
+      |> Multi.lock_one(:locked_image, where(Image, id: ^image.id))
       |> ImageFaves.delete_fave_for_loaded_image(image, user)
       |> Multi.transact()
       |> case do
@@ -3490,6 +3469,7 @@ defmodule Philomena.Images do
            load_image_member(actor, :vote, image_id, [:sources, tags: :aliases]),
          :ok <- Filtering.verify_not_forced(actor, image) do
       Multi.new()
+      |> Multi.lock_one(:locked_image, where(Image, id: ^image.id))
       |> ImageVotes.delete_vote_for_loaded_image(image, user)
       |> Multi.transact()
       |> case do
