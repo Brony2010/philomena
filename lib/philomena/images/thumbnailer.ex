@@ -93,7 +93,11 @@ defmodule Philomena.Images.Thumbnailer do
       end
 
     file =
-      apply_edit_script(image, file, Processors.process(analysis, file, generated_sizes(sizing_image)))
+      apply_edit_script(
+        image,
+        file,
+        Processors.process(analysis, file, generated_sizes(sizing_image))
+      )
 
     generate_dupe_reports(image)
     recompute_meta(image, file, :thumbnail)

@@ -7,6 +7,67 @@ defmodule PhilomenaMedia.Processors.WebmTest do
   alias PhilomenaMedia.Processors.Webm
   alias PhilomenaMedia.Remote
 
+  test "preserves transparency when generating a WebM preview" do
+    image = Briefly.create!(extname: ".png")
+    video = Briefly.create!(extname: ".webm")
+
+    {_output, 0} =
+      Remote.cmd("magick", [
+        "-size",
+        "32x32",
+        "xc:none",
+        "-fill",
+        "red",
+        "-draw",
+        "rectangle 0,0 15,31",
+        image
+      ])
+
+    {_output, 0} =
+      Remote.cmd("ffmpeg", [
+        "-loglevel",
+        "0",
+        "-y",
+        "-loop",
+        "1",
+        "-framerate",
+        "5",
+        "-i",
+        image,
+        "-t",
+        "0.4",
+        "-c:v",
+        "libvpx",
+        "-pix_fmt",
+        "yuva420p",
+        "-auto-alt-ref",
+        "0",
+        video
+      ])
+
+    {:ok, analysis} = Analyzers.analyze_path(video)
+    assert {:ok, intensities} = Webm.intensities(analysis, video)
+    assert intensities.nw > 10
+    assert intensities.ne < 1
+    edit_script = Webm.process(analysis, video, thumb: {32, 32})
+
+    for name <- ["rendered.png", "thumb.gif"] do
+      assert {:copy, preview, ^name} =
+               Enum.find(edit_script[:thumbnails], &match?({:copy, _, ^name}, &1))
+
+      assert {alphas, 0} =
+               Remote.cmd("magick", [
+                 preview,
+                 "-coalesce",
+                 "-format",
+                 "%[fx:p{31,31}.a]",
+                 "info:"
+               ])
+
+      assert alphas =~ ~r/\A0+\z/
+    end
+  end
+
   test "renders a non-square-pixel WebM preview and derivatives at display proportions" do
     image = Briefly.create!(extname: ".png")
     video = Briefly.create!(extname: ".webm")

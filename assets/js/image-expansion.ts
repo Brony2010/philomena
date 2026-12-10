@@ -113,7 +113,7 @@ export function pickAndResize(elem: ImageTargetElement) {
 
   const usesFullUri = version === 'full' || uri === uris.full;
 
-  if (usesFullUri && imageFormat !== 'gif' && store.get('serve_webm') && uris.mp4) {
+  if (usesFullUri && store.get('serve_webm') && uris.mp4) {
     uri = uris.mp4;
     imageFormat = 'mp4';
   }

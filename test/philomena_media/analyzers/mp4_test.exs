@@ -2,8 +2,22 @@ defmodule PhilomenaMedia.Analyzers.Mp4Test do
   use ExUnit.Case, async: true
 
   alias PhilomenaMedia.Analyzers
+  alias PhilomenaMedia.Analyzers.Mp4
   alias PhilomenaMedia.Analyzers.Result
   alias PhilomenaMedia.Remote
+
+  test "returns empty analysis when an MP4 has no video stream" do
+    audio = Path.absname("test/support/fixtures/files/mov-silent-audio.mp4")
+
+    assert %Result{
+             animated?: false,
+             dimensions: {0, 0},
+             duration: duration,
+             video_codec: nil
+           } = Mp4.analyze(audio)
+
+    assert duration === 0.0
+  end
 
   test "analyzes 3GPP-branded MP4 dimensions and duration" do
     image = Briefly.create!(extname: ".png")

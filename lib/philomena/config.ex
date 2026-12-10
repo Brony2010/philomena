@@ -12,11 +12,14 @@ defmodule Philomena.Config do
     favicon_path = URI.parse(site_favicon_url()).path || ""
 
     case favicon_path |> Path.extname() |> String.downcase() do
-      ".ico" -> "image/x-icon"
+      ".ico" ->
+        "image/x-icon"
 
-      ".svg" -> "image/svg+xml"
+      ".svg" ->
+        "image/svg+xml"
 
-      extension -> raise ArgumentError, "unsupported favicon file extension: #{inspect(extension)}"
+      extension ->
+        raise ArgumentError, "unsupported favicon file extension: #{inspect(extension)}"
     end
   end
 

@@ -36,26 +36,30 @@ defmodule PhilomenaMedia.Analyzers.Mp4 do
            file
          ]) do
       {output, 0} ->
-        %{"streams" => [stream], "format" => %{"duration" => duration}} = JSON.decode!(output)
-        %{"width" => width, "height" => height} = stream
-        {duration, ""} = Float.parse(duration)
-        width = display_width(width, stream["sample_aspect_ratio"])
+        case JSON.decode!(output) do
+          %{"streams" => [stream], "format" => %{"duration" => duration}} ->
+            %{"width" => width, "height" => height} = stream
+            {duration, ""} = Float.parse(duration)
+            width = display_width(width, stream["sample_aspect_ratio"])
 
-        %{
-          animated?: true,
-          dimensions: Video.dimensions({width, height}, stream),
-          duration: duration,
-          video_codec: stream["codec_name"]
-        }
+            %{
+              animated?: true,
+              dimensions: Video.dimensions({width, height}, stream),
+              duration: duration,
+              video_codec: stream["codec_name"]
+            }
+
+          _ ->
+            empty_stats()
+        end
 
       _ ->
-        %{
-          animated?: false,
-          dimensions: {0, 0},
-          duration: 0.0,
-          video_codec: nil
-        }
+        empty_stats()
     end
+  end
+
+  defp empty_stats do
+    %{animated?: false, dimensions: {0, 0}, duration: 0.0, video_codec: nil}
   end
 
   defp display_width(width, ratio) when ratio in [nil, "N/A", "0:1"], do: width

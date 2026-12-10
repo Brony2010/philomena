@@ -4,6 +4,7 @@ defmodule Philomena.DuplicateReportsTest do
   alias Philomena.DuplicateReports
   alias Philomena.DuplicateReports.Comparison
   alias Philomena.DuplicateReports.DuplicateReport
+  alias Philomena.DuplicateReports.SearchQuery
   alias Philomena.DuplicateReports.SearchResult
   alias Philomena.Images.Image
   alias Philomena.ModerationLogs.ModerationLog
@@ -524,6 +525,22 @@ defmodule Philomena.DuplicateReportsTest do
   end
 
   describe "reverse search boundary" do
+    test "accepts MP4 uploads" do
+      changeset =
+        SearchQuery.image_changeset(%SearchQuery{}, %{
+          image_width: 320,
+          image_height: 240,
+          image_format: "mp4",
+          image_duration: 1.0,
+          image_mime_type: "video/mp4",
+          image_is_animated: true,
+          image_aspect_ratio: 4 / 3,
+          uploaded_image: "/tmp/video.mp4"
+        })
+
+      assert changeset.valid?
+    end
+
     test "returns a named empty result and explicit validation errors" do
       assert {:ok, %SearchResult{images: nil, changeset: changeset}} =
                DuplicateReports.create_reverse_search(actor())

@@ -359,6 +359,23 @@ describe('image-expansion', () => {
       expect(elem.classList.contains('full-height')).toBe(false);
     });
 
+    it('should use video derivatives for GIFs when serve_webm is enabled', () => {
+      vi.spyOn(store, 'get').mockImplementation((key: string) => key === 'serve_webm');
+
+      const uris = JSON.stringify({
+        full: '/images/image.gif',
+        webm: '/images/image.webm',
+        mp4: '/images/image.mp4',
+      });
+      const elem = createImageTarget('1920', '1080', '5000000', 'image/gif', 'false', uris);
+
+      pickAndResize(elem);
+
+      expect(elem.innerHTML).toContain('<video');
+      expect(elem.innerHTML).toContain('src="/images/image.webm"');
+      expect(elem.innerHTML).toContain('src="/images/image.mp4"');
+    });
+
     it('should add muted attribute when unmute_videos is not set', () => {
       vi.spyOn(store, 'get').mockReturnValue(null);
 

@@ -10,7 +10,9 @@ defmodule PhilomenaMedia.GifPreview do
 
   @type num_images :: integer()
   @type target_framerate :: 1..50
+  @type decoder :: String.t()
   @type opts :: [
+          decoder: decoder(),
           num_images: num_images(),
           target_framerate: target_framerate()
         ]
@@ -32,10 +34,12 @@ defmodule PhilomenaMedia.GifPreview do
     * 30 or above: 10 images
     * 1 or above: 5 images
     * otherwise: 2 images
+  - `:decoder` - video decoder to use for the input.
   """
   @spec preview(Path.t(), Path.t(), duration(), dimensions(), opts()) :: :ok
   def preview(video, gif, duration, dimensions, opts \\ []) do
     target_framerate = Keyword.get(opts, :target_framerate, 2)
+    decoder = Keyword.get(opts, :decoder)
 
     num_images =
       Keyword.get_lazy(opts, :num_images, fn ->
@@ -50,7 +54,7 @@ defmodule PhilomenaMedia.GifPreview do
     {_output, 0} =
       Remote.cmd(
         "ffmpeg",
-        commands(video, gif, clamp(duration), dimensions, num_images, target_framerate)
+        commands(video, gif, clamp(duration), dimensions, num_images, target_framerate, decoder)
       )
 
     :ok
@@ -62,7 +66,8 @@ defmodule PhilomenaMedia.GifPreview do
           duration(),
           dimensions(),
           num_images(),
-          target_framerate()
+          target_framerate(),
+          decoder() | nil
         ) ::
           [String.t()]
   defp commands(
@@ -71,15 +76,21 @@ defmodule PhilomenaMedia.GifPreview do
          duration,
          {target_width, target_height},
          num_images,
-         target_framerate
+         target_framerate,
+         decoder
        ) do
     # Compute range [0, num_images)
     image_range = 0..(num_images - 1)
 
     # Generate input list in the following form:
     #   -ss 0.0 -i input.video
+    decoder_options = if decoder, do: ["-c:v", decoder], else: []
+
     input_arguments =
-      Enum.flat_map(image_range, &["-ss", "#{&1 * duration / num_images}", "-i", video])
+      Enum.flat_map(
+        image_range,
+        &(["-ss", "#{&1 * duration / num_images}"] ++ decoder_options ++ ["-i", video])
+      )
 
     # Generate graph in the following form:
     #   [0:v] trim=end_frame=1 [t0]; [1:v] trim=end_frame=1 [t1] ...

@@ -30,12 +30,13 @@ defmodule PhilomenaMedia.Processors.Webm do
     dimensions = analysis.dimensions
     duration = analysis.duration
     stripped = strip(file)
-    {:ok, preview} = VideoPreview.preview(stripped, duration, dimensions)
-    mp4 = scale_mp4_only(stripped, dimensions, dimensions)
+    {:ok, decoder} = select_decoder(stripped)
+    {:ok, preview} = VideoPreview.preview(stripped, duration, dimensions, decoder)
+    mp4 = scale_mp4_only(decoder, stripped, dimensions, dimensions)
 
     {:ok, intensities} = Intensities.file(preview)
 
-    scaled = Enum.flat_map(versions, &scale(stripped, duration, dimensions, &1))
+    scaled = Enum.flat_map(versions, &scale(decoder, stripped, duration, dimensions, &1))
     mp4 = [{:copy, mp4, "full.mp4"}]
 
     [
@@ -50,7 +51,9 @@ defmodule PhilomenaMedia.Processors.Webm do
 
   @spec intensities(Result.t(), Path.t()) :: {:ok, Intensities.t()} | :error
   def intensities(analysis, file) do
-    with {:ok, preview} <- VideoPreview.preview(file, analysis.duration, analysis.dimensions) do
+    with {:ok, decoder} <- select_decoder(file),
+         {:ok, preview} <-
+           VideoPreview.preview(file, analysis.duration, analysis.dimensions, decoder) do
       Intensities.file(preview)
     end
   end
@@ -81,11 +84,11 @@ defmodule PhilomenaMedia.Processors.Webm do
     stripped
   end
 
-  defp scale(file, duration, dimensions, {thumb_name, target_dimensions}) do
-    {webm, mp4} = scale_videos(file, dimensions, target_dimensions)
+  defp scale(decoder, file, duration, dimensions, {thumb_name, target_dimensions}) do
+    {webm, mp4} = scale_videos(decoder, file, dimensions, target_dimensions)
 
     if thumb_name in [:thumb, :thumb_small, :thumb_tiny] do
-      gif = scale_gif(file, duration, dimensions, target_dimensions)
+      gif = scale_gif(decoder, file, duration, dimensions, target_dimensions)
 
       [
         {:copy, webm, "#{thumb_name}.webm"},
@@ -100,7 +103,7 @@ defmodule PhilomenaMedia.Processors.Webm do
     end
   end
 
-  defp scale_videos(file, dimensions, target_dimensions) do
+  defp scale_videos(decoder, file, dimensions, target_dimensions) do
     filter = scale_filter(dimensions, target_dimensions)
     webm = Briefly.create!(extname: ".webm")
     mp4 = Briefly.create!(extname: ".mp4")
@@ -110,6 +113,8 @@ defmodule PhilomenaMedia.Processors.Webm do
         "-loglevel",
         "0",
         "-y",
+        "-c:v",
+        decoder,
         "-i",
         file,
         "-map",
@@ -171,7 +176,7 @@ defmodule PhilomenaMedia.Processors.Webm do
     {webm, mp4}
   end
 
-  defp scale_mp4_only(file, dimensions, target_dimensions) do
+  defp scale_mp4_only(decoder, file, dimensions, target_dimensions) do
     filter = scale_filter(dimensions, target_dimensions)
     mp4 = Briefly.create!(extname: ".mp4")
 
@@ -180,6 +185,8 @@ defmodule PhilomenaMedia.Processors.Webm do
         "-loglevel",
         "0",
         "-y",
+        "-c:v",
+        decoder,
         "-i",
         file,
         "-map",
@@ -212,11 +219,11 @@ defmodule PhilomenaMedia.Processors.Webm do
     mp4
   end
 
-  defp scale_gif(file, duration, dimensions, target_dimensions) do
+  defp scale_gif(decoder, file, duration, dimensions, target_dimensions) do
     {width, height} = box_dimensions(dimensions, target_dimensions)
     gif = Briefly.create!(extname: ".gif")
 
-    GifPreview.preview(file, gif, duration, {width, height})
+    GifPreview.preview(file, gif, duration, {width, height}, decoder: decoder)
 
     gif
   end
@@ -224,6 +231,26 @@ defmodule PhilomenaMedia.Processors.Webm do
   defp scale_filter(dimensions, target_dimensions) do
     {width, height} = box_dimensions(dimensions, target_dimensions)
     "scale=w=#{width}:h=#{height},setsar=1"
+  end
+
+  defp select_decoder(file) do
+    case Remote.cmd("ffprobe", [
+           "-loglevel",
+           "0",
+           "-select_streams",
+           "v:0",
+           "-show_entries",
+           "stream=codec_name",
+           "-of",
+           "default=noprint_wrappers=1:nokey=1",
+           "-i",
+           file
+         ]) do
+      {"vp8\n", 0} -> {:ok, "libvpx"}
+      {"vp9\n", 0} -> {:ok, "libvpx-vp9"}
+      {"av1\n", 0} -> {:ok, "av1"}
+      _ -> :error
+    end
   end
 
   # x264 requires image dimensions to be a multiple of 2
