@@ -461,6 +461,24 @@ defmodule PhilomenaWeb.ImageControllerTest do
       assert Repo.aggregate(Image, :count) == 0
     end
 
+    test "shows the conversion error for a corrupt MOV", %{conn: conn} do
+      path = Plug.Upload.random_file!("corrupt-mov")
+      File.write!(path, <<0, 0, 0, 20, "ftypqt  ", 0, 0, 0, 0, "qt  ">>)
+      assert {:ok, "video/quicktime"} = PhilomenaMedia.Remote.get_mime(path)
+
+      upload = %Plug.Upload{path: path, filename: "broken.mov", content_type: "video/quicktime"}
+
+      conn =
+        post(conn, ~p"/images", %{
+          "image" => %{"image" => upload, "tag_input" => "safe, solo, pony"}
+        })
+
+      response = html_response(conn, 200)
+      assert response =~ "could not be converted to MP4"
+      assert response =~ "MOV videos are converted to MP4 during upload"
+      assert Repo.aggregate(Image, :count) == 0
+    end
+
     test "redirects banned users back", %{conn: conn} do
       %{conn: conn} = register_and_log_in_banned_user(%{conn: conn})
 

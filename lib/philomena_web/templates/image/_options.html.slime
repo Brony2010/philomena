@@ -73,6 +73,7 @@
         = form_for @file_changeset, ~p"/images/#{@image}/file", [method: "put", multipart: true], fn f ->
           #js-image-upload-previews
           p Upload a file from your computer
+          p MOV videos are converted to MP4 during upload. This may take a while; keep this page open. HDR colors may change.
           .field
             = file_input f, :image, class: "input js-scraper"
 

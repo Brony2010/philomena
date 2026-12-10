@@ -201,6 +201,16 @@ describe('Image upload form', () => {
       });
     });
 
+    it('indicates that MOV conversion can take time after submission', () => {
+      const mov = new File([new ArrayBuffer(4)], 'camera.mov', { type: 'video/quicktime' });
+      tagsEl.value = 'safe, two, three';
+      fireEvent.change(fileField, { target: { files: [mov] } });
+
+      fireEvent.submit(form);
+
+      expect(submitButton.innerText).toBe('Uploading and converting MOV, please wait...');
+    });
+
     it.each([
       { name: 'large.mp4', type: 'video/mp4' },
       { name: 'large.png', type: 'image/png' },

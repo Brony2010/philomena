@@ -192,7 +192,7 @@ defmodule Philomena.Images.Image do
     end
   end
 
-  defp validate_image_size(changeset) do
+  def validate_image_size(changeset) do
     validate_number(
       changeset,
       :image_size,

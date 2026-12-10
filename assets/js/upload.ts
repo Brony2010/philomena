@@ -338,7 +338,11 @@ export function setupImageUpload() {
     const originalButtonText = submitButton.innerText;
 
     submitButton.disabled = true;
-    submitButton.innerText = 'Please wait...';
+    const file = fileField.files?.[0];
+    submitButton.innerText =
+      file && (file.type === 'video/quicktime' || /\.mov$/i.test(file.name))
+        ? 'Uploading and converting MOV, please wait...'
+        : 'Please wait...';
 
     // delay is needed because Safari stops the submit if the button is immediately disabled
     requestAnimationFrame(() => submitButton.setAttribute('disabled', 'disabled'));

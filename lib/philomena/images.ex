@@ -419,7 +419,7 @@ defmodule Philomena.Images do
   defp sources_for_edit([]), do: [%Source{}]
   defp sources_for_edit(sources), do: sources
 
-  defp async_upload(image, upload) do
+  defp async_upload(image) do
     {:ok, upload_pid} =
       Task.Supervisor.start_child(Philomena.ImageUploadSupervisor, fn ->
         # Make sure task will finish before VM exit
@@ -435,7 +435,7 @@ defmodule Philomena.Images do
       end)
 
     # Give the upload to the linked process
-    Plug.Upload.give_away(upload.path, upload_pid, self())
+    Plug.Upload.give_away(image.uploaded_image, upload_pid, self())
 
     # Free up the linked process
     send(upload_pid, :ready)
@@ -1615,7 +1615,7 @@ defmodule Philomena.Images do
       |> Multi.transact_with_automatic_retry()
       |> case do
         {:ok, %{image: %Image{} = image}} ->
-          :ok = async_upload(image, upload)
+          :ok = async_upload(image)
 
           image = Repo.preload(image, [tags: :aliases], force: true)
 

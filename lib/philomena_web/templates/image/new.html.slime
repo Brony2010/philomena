@@ -23,6 +23,7 @@
       li
         strong Allowed file formats:
         span> = " #{Enum.join(@allowed_formats, ", ")}"
+      li MOV videos are converted to MP4 during upload. This may take a while; keep this page open. HDR colors may change.
 
   / todo: extract this
   h4 Select an image

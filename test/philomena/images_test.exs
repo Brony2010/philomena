@@ -4880,6 +4880,66 @@ defmodule Philomena.ImagesTest do
       allow_async_uploads()
     end
 
+    test "persists converted MOV bytes from the asynchronous upload task" do
+      test_pid = self()
+
+      patch(Philomena.Images.Thumbnailer, :upload_file, fn _image, path, name ->
+        send(test_pid, {:uploaded_mov, name, File.read(path)})
+        :ok
+      end)
+
+      image_path = Briefly.create!(extname: ".png")
+      video_path = Plug.Upload.random_file!("mov-test")
+
+      assert {_, 0} =
+               PhilomenaMedia.Remote.cmd("magick", ["-size", "32x32", "xc:red", image_path])
+
+      assert {_, 0} =
+               PhilomenaMedia.Remote.cmd("ffmpeg", [
+                 "-loglevel",
+                 "error",
+                 "-y",
+                 "-loop",
+                 "1",
+                 "-framerate",
+                 "5",
+                 "-i",
+                 image_path,
+                 "-t",
+                 "0.4",
+                 "-c:v",
+                 "libx264",
+                 "-f",
+                 "mov",
+                 video_path
+               ])
+
+      upload = %PhilomenaMedia.Upload{path: video_path, filename: "camera.mov"}
+      original_hash = PhilomenaMedia.Sha512.file(video_path)
+
+      assert {:ok, image} =
+               Images.create_image(
+                 actor(confirmed_user_fixture()),
+                 %{"tag_input" => "safe, solo, pony"},
+                 upload
+               )
+
+      assert image.image_format == "mp4"
+      assert image.image_orig_sha512_hash == original_hash
+      assert_receive {:uploaded_mov, "full.mp4", {:ok, bytes}}, 5_000
+      assert binary_part(bytes, 4, 4) == "ftyp"
+      await_async_upload()
+
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               Images.create_image(
+                 actor(confirmed_user_fixture()),
+                 %{"tag_input" => "safe, solo, pony"},
+                 upload
+               )
+
+      assert "has already been uploaded: it's image #{image.id}" in errors_on(changeset).image
+    end
+
     test "a normal actor uploads an image and the row exists" do
       actor = actor(confirmed_user_fixture())
       :ok = Events.subscribe_events()

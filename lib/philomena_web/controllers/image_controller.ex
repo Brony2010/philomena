@@ -8,6 +8,8 @@ defmodule PhilomenaWeb.ImageController do
   alias Philomena.Images
   alias Philomena.Interactions
 
+  @allowed_formats ~w(GIF JPEG PNG SVG WebM MP4 MOV)
+
   action_fallback PhilomenaWeb.FallbackController
 
   plug :load_image when action in [:show]
@@ -96,7 +98,7 @@ defmodule PhilomenaWeb.ImageController do
         title: "New Image",
         changeset: changeset,
         max_size_mib: 500,
-        allowed_formats: ["GIF", "JPEG", "PNG", "SVG", "WebM", "MP4"]
+        allowed_formats: @allowed_formats
       )
     end
   end
@@ -111,7 +113,11 @@ defmodule PhilomenaWeb.ImageController do
         |> redirect(to: ~p"/images/#{image}")
 
       {:error, %Ecto.Changeset{} = changeset} ->
-        render(conn, "new.html", changeset: changeset)
+        render(conn, "new.html",
+          changeset: changeset,
+          max_size_mib: 500,
+          allowed_formats: @allowed_formats
+        )
 
       {:error, :rate_limited} ->
         RateLimitedResponse.call(conn, "You may only upload images once every 5 seconds.")
