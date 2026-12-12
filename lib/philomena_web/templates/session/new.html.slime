@@ -5,6 +5,10 @@ h1 Sign in
     p
       strong Signing in after the #{Philomena.Config.site_name()} migration
     p
+      ' Only users who had activity on the previous site, such as uploads, comments, or votes, were migrated. Users with no activity were not migrated and can
+      => link "register again", to: ~p"/registrations/new"
+      | .
+    p
       | If you did not set an email address on the previous site, where providing an email address was optional, sign in using your previous username in lower case followed by @ and the site's domain, together with your existing password.
     - site_domain = System.get_env("SITE_DOMAINS")
       p
