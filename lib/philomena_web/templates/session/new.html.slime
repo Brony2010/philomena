@@ -1,5 +1,26 @@
 h1 Sign in
 
+.block
+  .block__content.warning
+    p
+      strong Signing in after the #{Philomena.Config.site_name()} migration
+    p
+      | If you did not set an email address on the previous site, where providing an email address was optional, sign in using your previous username in lower case followed by @ and the site's domain, together with your existing password.
+    - site_domain = System.get_env("SITE_DOMAINS")
+      p
+        ' For example, the fictional user jimcarry would sign in with
+        code = "jimcarry@#{site_domain}"
+        | .
+      ' After signing in with a placeholder migration email address, please notice you have an email address you cannot access. Please update it to one you own and can access in
+      => link "Account Settings", to: ~p"/registrations/edit"
+      | . This is important for future account verification and password resets. You will need to verify the new address.
+    p
+      | Are you not receiving a password reset mail on an email address you own? Please check your spam. The mail system is new and still needs to grow its reputation with mail providers.
+    p
+      ' If you have trouble signing in, for example if your password was compromised and you cannot receive a password reset email, please email us using the details on the
+      => link "Contact page", to: "/pages/contact"
+      | .
+
 = form_for @conn, ~p"/sessions", [as: :user], fn f ->
   = if @error_message do
     .alert.alert-danger
