@@ -42,6 +42,59 @@ defmodule PhilomenaWeb.LayoutViewTest do
     end)
   end
 
+  describe "migration email warning" do
+    setup do
+      previous_domains = Application.fetch_env!(:philomena, :site_domains)
+      Application.put_env(:philomena, :site_domains, "example.org, WWW.Example.org, ,")
+
+      on_exit(fn ->
+        Application.put_env(:philomena, :site_domains, previous_domains)
+      end)
+    end
+
+    test "matches only complete configured email domains, ignoring case" do
+      alias Philomena.Users.User
+
+      for email <- ["user@example.org", "user@www.example.org", "user@EXAMPLE.ORG"] do
+        assert LayoutView.placeholder_email?(%User{email: email})
+      end
+
+      for email <- [
+            "user@notexample.org",
+            "user@example.org.evil.com",
+            "user@sub.example.org",
+            "user@",
+            "@example.org",
+            "user@other.org",
+            nil
+          ] do
+        refute LayoutView.placeholder_email?(%User{email: email})
+      end
+
+      refute LayoutView.placeholder_email?(nil)
+    end
+
+    test "shows the warning on every page until the email is changed", %{conn: conn} do
+      user = confirmed_user_fixture(%{email: "migration@example.org"})
+      conn = log_in_user(conn, user)
+
+      for path <- [~p"/settings/edit", ~p"/registrations/edit"] do
+        response = conn |> get(path) |> html_response(200)
+        assert response =~ "Please change your email address!"
+        assert response =~ ~s(href="/registrations/edit")
+      end
+
+      user |> Ecto.Changeset.change(email: "owner@elsewhere.org") |> Philomena.Repo.update!()
+      response = conn |> get(~p"/settings/edit") |> html_response(200)
+      refute response =~ "Please change your email address!"
+    end
+
+    test "does not show the warning to guests", %{conn: conn} do
+      response = conn |> get(~p"/settings/edit") |> html_response(200)
+      refute response =~ "Please change your email address!"
+    end
+  end
+
   describe "guest theme defaults" do
     test "uses the configured default and its light variant", %{conn: conn} do
       set_site_default_theme("dark-lyra")

@@ -34,6 +34,22 @@ defmodule PhilomenaWeb.LayoutView do
     Application.get_env(:philomena, :cdn_host)
   end
 
+  def placeholder_email?(%User{email: email}) when is_binary(email) do
+    domains =
+      :philomena
+      |> Application.fetch_env!(:site_domains)
+      |> String.split(",", trim: true)
+      |> Enum.map(&(String.trim(&1) |> String.downcase()))
+      |> Enum.reject(&(&1 == ""))
+
+    case String.split(email, "@") do
+      [local, domain] when local != "" -> String.downcase(domain) in domains
+      _ -> false
+    end
+  end
+
+  def placeholder_email?(_user), do: false
+
   def generator_name do
     if hide_version() do
       "Philomena"

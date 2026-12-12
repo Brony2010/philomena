@@ -7,6 +7,13 @@
       a href=notice.link
         = notice.link_text
 
+= if placeholder_email?(@current_user) do
+  .flash.flash--warning
+    strong> Please change your email address!
+    ' Your account is using a placeholder email address from the migration. Change it to an email address you own and can access in
+    => link "Account Settings", to: ~p"/registrations/edit"
+    | , and verify the new address. Otherwise, you may be unable to reset your password or verify your account in the future.
+
 noscript.flash.flash--warning
   strong You don't appear to have Javascript enabled
   ' If you're using an add-on like NoScript, please allow
