@@ -176,7 +176,13 @@ defmodule Philomena.Images do
   defp put_hide_image(multi, changeset, image, user) do
     multi
     |> Multi.update(:image, changeset)
-    |> Reports.put_close_reports(:reports, user, image_id: image.id)
+    |> Multi.merge(fn
+      %{image: %{close_reports: true}} ->
+        Reports.put_close_reports(Multi.new(), :reports, user, image_id: image.id)
+
+      _ ->
+        Multi.new()
+    end)
     |> Multi.run(:tags, fn _repo, %{image: image} ->
       image = Repo.preload(image, :tags, force: true)
       {:ok, image.tags}
@@ -2896,7 +2902,7 @@ defmodule Philomena.Images do
 
       uploader =
         if username do
-          case Users.load_active_user_by_name(actor, username) do
+          case Users.load_user_by_name(actor, username) do
             {:ok, user} -> user
             _error -> nil
           end
