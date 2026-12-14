@@ -82,6 +82,7 @@ defmodule PhilomenaWeb.LayoutViewTest do
         response = conn |> get(path) |> html_response(200)
         assert response =~ "Please change your email address!"
         assert response =~ ~s(href="/registrations/edit")
+        assert response =~ "Account Settings</a>,"
       end
 
       user |> Ecto.Changeset.change(email: "owner@elsewhere.org") |> Philomena.Repo.update!()

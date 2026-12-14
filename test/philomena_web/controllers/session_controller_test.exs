@@ -12,7 +12,11 @@ defmodule PhilomenaWeb.SessionControllerTest do
   describe "GET /sessions/new" do
     test "renders log in page", %{conn: conn} do
       conn = get(conn, ~p"/sessions/new")
-      html_response(conn, 200)
+      response = html_response(conn, 200)
+
+      assert response =~ "register again</a>."
+      assert response =~ "Account Settings</a>."
+      assert response =~ "Contact page</a>."
     end
 
     test "redirects if already logged in", %{conn: conn, user: user} do
