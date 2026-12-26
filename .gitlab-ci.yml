@@ -1,0 +1,121 @@
+stages:
+  - sync
+  - build
+  - release
+
+sync_upstream:
+  image: alpine:latest
+  stage: sync
+
+  before_script:
+    - apk add --no-cache git
+
+  script:
+    - |
+      set -eu
+
+      case "$CI_SERVER_URL" in
+        https://*) ;;
+        *) echo "GitLab must use HTTPS for upstream synchronization" >&2; exit 1 ;;
+      esac
+
+      workdir="$(mktemp -d)"
+      export GIT_ASKPASS="$workdir/askpass"
+      export GIT_TERMINAL_PROMPT=0
+
+      printf '%s\n' \
+        '#!/bin/sh' \
+        'case "$1" in' \
+        '  *Username*) echo oauth2 ;;' \
+        '  *) printf "%s\n" "$GITLAB_TOKEN" ;;' \
+        'esac' > "$GIT_ASKPASS"
+      chmod 700 "$GIT_ASKPASS"
+
+      git clone "$CI_SERVER_URL/$CI_PROJECT_PATH.git" "$workdir/repo"
+      cd "$workdir/repo"
+      git remote add upstream https://github.com/philomena-dev/philomena.git
+      git fetch upstream
+      git checkout upstream-sync
+      git reset --hard upstream/master
+      git push --force origin upstream-sync
+      git push origin --tags
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
+build:
+  stage: build
+  image: docker:cli
+
+  parallel:
+    matrix:
+      - IMAGE: philomena-app
+        DOCKERFILE: docker/production/Dockerfile
+      - IMAGE: philomena-mediaproc
+        DOCKERFILE: docker/mediaproc/Dockerfile
+      - IMAGE: philomena-web
+        DOCKERFILE: docker/production/web/Dockerfile
+
+  before_script:
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+
+  script:
+    - if [ "$CI_COMMIT_BRANCH" = "master" ]; then image_tag=latest; else image_tag=development; fi
+    - docker build --pull -t "$CI_REGISTRY_IMAGE/$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE/$IMAGE:$image_tag" -f "$DOCKERFILE" .
+    - docker push "$CI_REGISTRY_IMAGE/$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE/$IMAGE:$image_tag"
+
+  tags:
+    - docker
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule" && ($CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master")'
+
+publish_source:
+  stage: release
+  image: alpine:latest
+  resource_group: publish-source
+
+  variables:
+    GIT_DEPTH: '0'
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH == "master"'
+      when: manual
+      allow_failure: true
+
+  before_script:
+    - apk add --no-cache git
+
+  script:
+    - |
+      set -eu
+
+      if [ "$(git rev-parse --is-shallow-repository)" != "false" ]; then
+        echo "Cannot publish from a shallow checkout" >&2
+        exit 1
+      fi
+
+      workdir="$(mktemp -d)"
+      export GIT_ASKPASS="$workdir/askpass"
+      export GIT_TERMINAL_PROMPT=0
+
+      printf '%s\n' \
+        '#!/bin/sh' \
+        'case "$1" in' \
+        '  *Username*) echo x-access-token ;;' \
+        '  *) printf "%s\n" "$GITHUB_TOKEN" ;;' \
+        'esac' > "$GIT_ASKPASS"
+      chmod 700 "$GIT_ASKPASS"
+
+      public_url="https://github.com/$PUBLIC_REPOSITORY.git"
+      public_ref="refs/remotes/public-release/target"
+      git fetch --no-tags "$public_url" "refs/heads/$PUBLIC_BRANCH:$public_ref"
+
+      if ! git merge-base --is-ancestor "$public_ref" "$CI_COMMIT_SHA"; then
+        echo "Public branch is not an ancestor of this release; refusing to overwrite its history" >&2
+        exit 1
+      fi
+
+      git push "$public_url" "$CI_COMMIT_SHA:refs/heads/$PUBLIC_BRANCH"
