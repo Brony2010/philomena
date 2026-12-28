@@ -62,6 +62,7 @@ defmodule Philomena.Images do
   alias Philomena.Interactions
   alias Philomena.Reports
   alias Philomena.Comments
+  alias Philomena.Commissions
   alias Philomena.Galleries
   alias Philomena.Images.ImagePage
   alias Philomena.Images.Query, as: ImageQuery
@@ -121,15 +122,18 @@ defmodule Philomena.Images do
 
   ## Event broadcasting
 
-  defp broadcast_image_create(image) do
+  defp maybe_broadcast_image_create(%Image{approved: true} = image) do
+    image = Repo.preload(image, [:user, :intensity, :sources, tags: :aliases])
     Events.broadcast(%Events.ImageCreate{image: image})
   end
+
+  defp maybe_broadcast_image_create(_image), do: :ok
 
   defp broadcast_image_update(image) do
     Events.broadcast(%Events.ImageUpdate{image: image})
   end
 
-  defp broadcast_description_update(image, old_description) do
+  defp maybe_broadcast_description_update(%Image{approved: true} = image, old_description) do
     Events.broadcast(%Events.ImageDescriptionUpdate{
       image_id: image.id,
       new_description: image.description,
@@ -139,7 +143,9 @@ defmodule Philomena.Images do
     broadcast_image_update(image)
   end
 
-  defp broadcast_source_update(image, added, removed) do
+  defp maybe_broadcast_description_update(_image, _old_description), do: :ok
+
+  defp maybe_broadcast_source_update(%Image{approved: true} = image, added, removed) do
     Events.broadcast(%Events.ImageSourceUpdate{
       image_id: image.id,
       added_sources: added,
@@ -149,7 +155,9 @@ defmodule Philomena.Images do
     broadcast_image_update(image)
   end
 
-  defp broadcast_tag_update(image, added, removed) do
+  defp maybe_broadcast_source_update(_image, _added, _removed), do: :ok
+
+  defp maybe_broadcast_tag_update(%Image{approved: true} = image, added, removed) do
     Events.broadcast(%Events.ImageTagUpdate{
       image_id: image.id,
       added_tag_names: Enum.map(added, & &1.name),
@@ -158,6 +166,8 @@ defmodule Philomena.Images do
 
     broadcast_image_update(image)
   end
+
+  defp maybe_broadcast_tag_update(_image, _added, _removed), do: :ok
 
   defp broadcast_image_merge(image, duplicate_of_image) do
     Events.broadcast(%Events.ImageMerge{image: image, duplicate_of_image: duplicate_of_image})
@@ -270,7 +280,7 @@ defmodule Philomena.Images do
     |> put_reindex_image(:image)
     |> Multi.on_commit(fn %{image: %{added_sources: added, removed_sources: removed} = image} ->
       image = Repo.preload(image, [:user, :sources, tags: :aliases])
-      broadcast_source_update(image, added, removed)
+      maybe_broadcast_source_update(image, added, removed)
     end)
     |> Multi.transact()
     |> case do
@@ -334,8 +344,7 @@ defmodule Philomena.Images do
     |> put_reindex_image(:image)
     |> Multi.on_commit(fn %{image: %{added_tags: added, removed_tags: removed} = image} ->
       image = Repo.preload(image, [:user, :sources, tags: :aliases], force: true)
-      Comments.reindex_comments_on_image(image)
-      broadcast_tag_update(image, added, removed)
+      maybe_broadcast_tag_update(image, added, removed)
     end)
     |> Multi.transact_with_automatic_retry()
     |> case do
@@ -1281,6 +1290,7 @@ defmodule Philomena.Images do
 
     multi
     |> put_hide_image(source_changeset, image, user)
+    |> Commissions.put_replace_image_references(image.id, duplicate_of_image.id)
     |> Galleries.put_migrate_image_interactions(image, duplicate_of_image)
     |> Tags.put_copy_tags(image, duplicate_of_image)
     |> Multi.update(:target_image, fn _changes ->
@@ -1619,7 +1629,7 @@ defmodule Philomena.Images do
 
           image = Repo.preload(image, [tags: :aliases], force: true)
 
-          broadcast_image_create(image)
+          maybe_broadcast_image_create(image)
 
           {:ok, image}
 
@@ -1707,6 +1717,7 @@ defmodule Philomena.Images do
       |> Multi.transact()
       |> case do
         {:ok, %{image: %Image{} = image}} ->
+          maybe_broadcast_image_create(image)
           {:ok, image}
 
         {:error, :image, %Ecto.Changeset{} = changeset, _changes} ->
@@ -2097,6 +2108,7 @@ defmodule Philomena.Images do
       Multi.new()
       |> Multi.lock_one(:locked_image, where(Image, id: ^image.id))
       |> put_hide_image(changeset_fun, image, user)
+      |> Commissions.put_replace_image_references(image.id, nil)
       |> Galleries.put_remove_image_interactions(image)
       |> DuplicateReports.put_reject_image_reports(:duplicate_reports, image.id)
       |> ModerationLogs.put_log(:moderation_log, actor, fn %{image: hidden} ->
@@ -2606,7 +2618,7 @@ defmodule Philomena.Images do
       |> Multi.transact()
       |> case do
         {:ok, %{locked_image: %Image{} = old_image, image: %Image{} = image}} ->
-          broadcast_description_update(image, old_image.description)
+          maybe_broadcast_description_update(image, old_image.description)
 
           {:ok, {image, old_image.description}}
 

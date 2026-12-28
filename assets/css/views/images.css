@@ -50,6 +50,13 @@ a.interaction--comments:hover {
   background: var(--media-box-color);
 }
 
+/* Suppress whitespace in these two elements */
+.media-box__header--link-row a.interaction--fave,
+.media-box__header--link-row a.interaction--comments {
+  display: flex;
+  align-items: center;
+}
+
 .tag-info__image {
   border: var(--border);
   text-align: center;
@@ -89,7 +96,8 @@ span.spoiler div.image-container {
 }
 
 /* Used for elements that wrap .image-container */
-.thumb-tiny-container {
+.thumb-tiny-container,
+.thumb-tiny-container .image-container {
   width: var(--media-tiny-container-width);
   height: var(--media-tiny-container-width);
   place-content: center;

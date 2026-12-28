@@ -14,7 +14,7 @@
         ' Issues? Want to chat?
         a href="/pages/contact" Contact us!
       .block.hide-mobile
-        a.block__header--single-item.center href=~p"/search?#{[q: "first_seen_at.gt:#{@trending_days} days ago", sf: "wilson_score", sd: "desc"]}"
+        a.block__header--single-item.center href=~p"/search?#{[q: "first_seen_at.gte:#{@trending_days} days ago", sf: "wilson_score", sd: "desc"]}"
           ' Trending Images
         .block__content.media-grid
           = for image <- @top_scoring do
@@ -36,7 +36,7 @@
           ' Recent Comments
         = for comment <- @comments do
           = render PhilomenaWeb.ActivityView, "_comment_strip.html", comment: comment, conn: @conn
-        a.block__header--single-item.center href=~p"/search?#{[q: "first_seen_at.gt:#{@most_commented_days} days ago", sf: "comment_count", sd: "desc"]}"
+        a.block__header--single-item.center href=~p"/search?#{[q: "first_seen_at.gte:#{@most_commented_days} days ago", sf: "comment_count", sd: "desc"]}"
           ' Most Commented-on Images
 
   .column-layout__main

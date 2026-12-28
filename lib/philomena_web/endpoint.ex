@@ -28,7 +28,7 @@ defmodule PhilomenaWeb.Endpoint do
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
   plug Plug.Parsers,
-    parsers: [:urlencoded, {:multipart, length: 525_336_576}, :json],
+    parsers: [:urlencoded, {:multipart, file_length: 525_336_576}, :json],
     pass: ["*/*"],
     json_decoder: Phoenix.json_library()
 
