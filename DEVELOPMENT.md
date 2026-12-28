@@ -79,18 +79,32 @@ Develop features and fixes on `development`, committing and pushing changes as n
 
 ## Promoting Development Changes
 
-When development changes are ready to be integrated:
+When development changes are ready for release, promote them from `development` into `master`.
+
+The recommended process is:
 
 1. Ensure `development` contains the latest changes from `master`.
-2. Review and test the changes.
-3. Review the proposed promotion and resolve any conflicts.
-4. Promote the tested `development` commit to `master`, preferably with a fast-forward,
-   and wait for its build pipeline to succeed.
-5. Review the history for private information, run the `publish_source` job in
-   that pipeline, and deploy the image tagged with the same `master` commit SHA.
+2. Review and test the changes on `development`.
+3. Review the commits and file changes that will be included in the release.
+4. Update your local `master` branch and merge `development` into it:
 
-If promotion creates a merge commit, use the resulting `master` commit's build and public source.
-Verify that the published source matches the deployed image and publish it when the site goes live.
+   ```bash
+   git checkout master
+   git pull origin master
+   git merge development
+   git push origin master
+   ```
+
+5. If the merge can be performed as a fast-forward, Git will simply advance `master` to the tested `development` commit. If a merge commit is necessary, Git will create one. Both are acceptable.
+6. Wait for the `master` pipeline to complete successfully.
+7. Review the full history for private information and run the manual `publish_source` job.
+8. Deploy the Docker images tagged with the resulting `master` commit SHA.
+
+**Important:**
+- Never force-push `development` over `master` as part of the normal release process.
+- Never reset `master` to an older or unrelated `development` history.
+- If `master` contains changes not present in `development`, integrate those changes into `development` before promotion.
+- The commit used for deployment and public source publication must be the same `master` commit SHA.
 
 ## GitLab CI
 

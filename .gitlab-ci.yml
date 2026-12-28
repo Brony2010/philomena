@@ -70,7 +70,9 @@ build:
     - docker
 
   rules:
-    - if: '$CI_PIPELINE_SOURCE != "schedule" && ($CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master")'
+  - if: '$SKIP_BUILD == "true"'
+    when: never
+  - if: '$CI_PIPELINE_SOURCE != "schedule" && ($CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master")'
 
 publish_source:
   stage: release
@@ -92,6 +94,12 @@ publish_source:
     - |
       set -eu
 
+      if [ -z "${GITHUB_TOKEN:-}" ]; then
+        echo "ERROR: GITHUB_TOKEN is missing from this CI job"
+        exit 1
+      fi
+      echo "GITHUB_TOKEN is available"
+
       if [ "$(git rev-parse --is-shallow-repository)" != "false" ]; then
         echo "Cannot publish from a shallow checkout" >&2
         exit 1
@@ -111,11 +119,11 @@ publish_source:
 
       public_url="https://github.com/$PUBLIC_REPOSITORY.git"
       public_ref="refs/remotes/public-release/target"
-      git fetch --no-tags "$public_url" "refs/heads/$PUBLIC_BRANCH:$public_ref"
+      git fetch --no-tags "$public_url" "+refs/heads/$PUBLIC_BRANCH:$public_ref"
 
       if ! git merge-base --is-ancestor "$public_ref" "$CI_COMMIT_SHA"; then
         echo "Public branch is not an ancestor of this release; refusing to overwrite its history" >&2
         exit 1
       fi
 
-      git push "$public_url" "$CI_COMMIT_SHA:refs/heads/$PUBLIC_BRANCH"
+      git -c credential.interactive=always push "$public_url" "$CI_COMMIT_SHA:refs/heads/$PUBLIC_BRANCH"
